@@ -1,6 +1,6 @@
 import { Role } from "$lib/schema";
 import { getConfig } from "$lib/server/config";
-import type { User } from "@prisma/client";
+import type { User } from "$lib/generated/prisma/client";
 import { hashPassword } from "./password";
 import { userRepository } from "./db/user.repository";
 import { signupTokenRepository } from "./db/signupToken.repository";

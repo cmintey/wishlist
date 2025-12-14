@@ -9,6 +9,7 @@
         options: Option[];
         defaultOption: Option;
         searchParam: string;
+        label?: string;
         directionParam?: string | undefined;
         prefix?: string;
         multiselect?: boolean;
@@ -20,6 +21,7 @@
         options,
         defaultOption,
         searchParam,
+        label,
         directionParam = undefined,
         prefix = undefined,
         multiselect = false,
@@ -117,9 +119,12 @@
     };
 </script>
 
-<div class={["flex flex-row gap-x-4", clazz]} data-testid={testId}>
+<div class={["flex flex-col gap-1", clazz]} data-testid={testId}>
+    {#if label}
+        <span class="text-xs">{label}</span>
+    {/if}
     <button
-        class="variant-ringed-primary chip"
+        class="variant-ringed-primary chip h-fit w-fit"
         class:variant-ghost-primary={selectedOptions[0].value !== defaultOption.value}
         use:popup={menuSettings}
     >
@@ -147,7 +152,7 @@
         ></iconify-icon>
     </button>
     <nav class="card list-nav z-10 max-h-96 p-4 shadow-xl" data-popup={popupKey}>
-        <ul class="max-h-72 overflow-scroll">
+        <ul class="max-h-72 overflow-auto">
             {#each options as option (option.value + option.direction)}
                 <li>
                     {#if multiselect}

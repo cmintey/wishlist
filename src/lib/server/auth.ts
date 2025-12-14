@@ -29,24 +29,24 @@ export async function createSession(token: string, userId: string): Promise<Sess
 export async function validateSessionToken(token: string): Promise<SessionValidationResult> {
     const session = await sessionRepository.findByToken(token);
     if (!session) {
-        return { session: null, user: null };
+        return { session: null, user: null, fresh: false };
     }
 
     const user = await userRepository.findById(session.userId);
     if (!user) {
         logger.warn({ userId: session.userId }, "No user found for session");
-        return { session: null, user: null };
+        return { session: null, user: null, fresh: false };
     }
 
     if (Date.now() >= session.expiresAt.getTime()) {
         await sessionRepository.delete(session);
-        return { session: null, user: null };
+        return { session: null, user: null, fresh: false };
     }
     if (Date.now() >= session.expiresAt.getTime() - sessionRepository.REFRESH_TIME) {
         const refreshedSession = await sessionRepository.refresh(session);
-        return { session: refreshedSession, user };
+        return { session: refreshedSession, user, fresh: true };
     }
-    return { session, user };
+    return { session, user, fresh: false };
 }
 
 export async function invalidateSession(sessionId: string) {
@@ -78,8 +78,8 @@ export function deleteSessionTokenCookie(cookies: Cookies): void {
 }
 
 export type SessionValidationResult =
-    | { session: Session; user: Omit<User, "hashedPassword"> }
-    | { session: null; user: null };
+    | { session: Session; user: Omit<User, "hashedPassword">; fresh: boolean }
+    | { session: null; user: null; fresh: false };
 
 export function requireLogin() {
     const { locals, url } = getRequestEvent();

@@ -3,7 +3,7 @@ import { client } from "./prisma";
 import { claimFilter } from "./sort-filter-util";
 import { toItemOnListDTO } from "../dtos/item-mapper";
 import { getItemInclusions } from "./items";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "$lib/generated/prisma/client";
 import { getConfig } from "./config";
 
 export interface GetItemsOptions {
@@ -171,7 +171,7 @@ export const getItems = async (listId: string, options: GetItemsOptions) => {
     ) {
         if (options.listManagers) {
             itemListFilter.addedById = {
-                in: [options.loggedInUserId, ...options.listManagers]
+                in: [options.listOwnerId, ...options.listManagers]
             };
         } else {
             itemListFilter.addedById = options.loggedInUserId;
@@ -307,4 +307,38 @@ export const getAvailableLists = async (ownerId: string, loggedInUserId: string)
     }
 
     return listsAvailable;
+};
+
+export const getNextDisplayOrderForLists = async (listIds: string[], mostWanted = false) => {
+    if (mostWanted) {
+        return listIds.reduce(
+            (accum, listId) => {
+                accum[listId] = -1;
+                return accum;
+            },
+            {} as Record<string, number>
+        );
+    } else {
+        const maxDisplay = await client.listItem.groupBy({
+            by: ["listId"],
+            _max: {
+                displayOrder: true
+            },
+            _count: {
+                id: true
+            },
+            where: {
+                listId: {
+                    in: listIds
+                }
+            }
+        });
+        return maxDisplay.reduce(
+            (accum, curr) => {
+                accum[curr.listId] = curr._max.displayOrder ? curr._max.displayOrder + 1 : curr._count.id;
+                return accum;
+            },
+            {} as Record<string, number>
+        );
+    }
 };
