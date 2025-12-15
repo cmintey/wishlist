@@ -1,16 +1,8 @@
-import { client } from "$lib/server/prisma";
+import { groupRepository } from "$lib/server/db/group.repository";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({ params }) => {
-    const group = await client.group.findUniqueOrThrow({
-        where: {
-            id: params.groupId
-        },
-        select: {
-            id: true,
-            name: true
-        }
-    });
+    const group = await groupRepository.getById(params.groupId);
 
     return {
         group

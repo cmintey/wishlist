@@ -8,15 +8,14 @@ import {
 } from "$lib/server/auth";
 import { client } from "$lib/server/prisma";
 import { getResetPasswordSchema } from "$lib/server/validations";
-import { fail } from "@sveltejs/kit";
+import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import type { Actions, PageServerLoad } from "./$types";
-import type { Prisma } from "$lib/generated/prisma/client";
 import { createImage, tryDeleteImage } from "$lib/server/image-util";
 import { getFormatter } from "$lib/server/i18n";
 import { hashPassword, verifyPasswordHash } from "$lib/server/password";
 import { getOIDCConfig } from "$lib/server/openid";
-import { logger } from "$lib/server/logger";
+import { userRepository } from "$lib/server/db/user.repository";
 
 export const load: PageServerLoad = async ({ locals, fetch }) => {
     const user = requireLogin();
@@ -46,33 +45,29 @@ export const actions: Actions = {
             return fail(400, { error: true, errors: z.flattenError(nameData.error).fieldErrors });
         }
 
-        try {
-            await client.user.update({
-                data: {
-                    name: nameData.data.name,
-                    username: nameData.data.username,
-                    email: nameData.data.email
-                },
-                where: {
-                    username: user.username
-                }
-            });
-        } catch (e) {
-            const err = e as Prisma.PrismaClientKnownRequestError;
-            logger.error({ err: e });
-            const targets = err.meta?.target as string[];
-            const errors = targets.reduce(
-                (prev, target) => ({
-                    ...prev,
-                    [target]: [$t("errors.username-already-in-use", { values: { username: target } })]
-                }),
-                {}
-            );
-            return fail(400, {
-                error: true,
-                errors
-            });
-        }
+        await userRepository.update(user.id, {
+            name: nameData.data.name,
+            username: nameData.data.username,
+            email: nameData.data.email
+        });
+        // try {
+
+        // } catch (e) {
+        //     const err = e as Prisma.PrismaClientKnownRequestError;
+        //     logger.error({ err: e });
+        //     const targets = err.meta?.target as string[];
+        //     const errors = targets.reduce(
+        //         (prev, target) => ({
+        //             ...prev,
+        //             [target]: [$t("errors.username-already-in-use", { values: { username: target } })]
+        //         }),
+        //         {}
+        //     );
+        //     return fail(400, {
+        //         error: true,
+        //         errors
+        //     });
+        // }
     },
 
     profilePicture: async ({ request }) => {
@@ -84,24 +79,10 @@ export const actions: Actions = {
         const filename = await createImage(authUser.username, image);
 
         if (filename) {
-            const user = await client.user.findUniqueOrThrow({
-                select: {
-                    picture: true
-                },
-                where: {
-                    id: authUser.id
-                }
-            });
-            await client.user.update({
-                where: {
-                    id: authUser.id
-                },
-                data: {
-                    picture: filename
-                }
-            });
-            if (user.picture) {
-                await tryDeleteImage(user.picture);
+            await userRepository.update(authUser.id, { picture: filename });
+
+            if (authUser.picture) {
+                await tryDeleteImage(authUser.picture);
             }
         }
     },
@@ -119,14 +100,10 @@ export const actions: Actions = {
         }
 
         try {
-            const user = await client.user.findUniqueOrThrow({
-                select: {
-                    hashedPassword: true
-                },
-                where: {
-                    id: authUser.id
-                }
-            });
+            const user = await userRepository.findHashedPasswordByUsername(authUser.username);
+            if (!user) {
+                error(404, "User was not found");
+            }
 
             const validPassword = await verifyPasswordHash(user.hashedPassword, pwdData.data.oldPassword);
             if (!validPassword) {

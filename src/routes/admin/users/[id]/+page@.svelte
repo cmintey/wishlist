@@ -7,6 +7,7 @@
     import { getFormatter } from "$lib/i18n";
     import { resolve } from "$app/paths";
     import { UserAPI } from "$lib/api/users";
+    import { Role } from "$lib/schema";
 
     const { data, form }: PageProps = $props();
     const t = getFormatter();
@@ -62,7 +63,7 @@
         <button class="variant-filled-primary btn w-fit" formaction="?/reset-password">
             {$t("admin.generate-reset-password-link")}
         </button>
-        {#if data.editingUser.role.name == "ADMIN"}
+        {#if data.editingUser.roleId == Role.ADMIN}
             <button class="variant-ghost-secondary btn w-fit" formaction="?/remove-admin">
                 {$t("admin.remove-admin")}
             </button>

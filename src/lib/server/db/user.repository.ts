@@ -1,6 +1,7 @@
 import { createId } from "@paralleldrive/cuid2";
 import { db } from ".";
-import type { NewUser, User, UserUpdate } from "./types";
+import type { DB, NewUser, UserUpdate } from "./types";
+import type { SelectType } from "kysely";
 
 class UserRepository {
     private readonly selectFrom = db.selectFrom("user");
@@ -27,6 +28,24 @@ class UserRepository {
             .selectFrom("user")
             .select(["id", "username", "email", "name", "roleId", "picture", "oauthId", "preferredLanguage"])
             .where("id", "=", id)
+            .executeTakeFirst();
+    }
+
+    async findBy<C extends keyof DB["user"] & string, V extends SelectType<DB["user"][C]>>(c: C, v: V) {
+        const { ref } = db.dynamic;
+
+        return await db
+            .selectFrom("user")
+            .select(["id", "username", "email", "name", "roleId", "picture", "oauthId", "preferredLanguage"])
+            .where(ref(c), "=", v)
+            .executeTakeFirstOrThrow();
+    }
+
+    async findHashedPasswordByUsername(username: string) {
+        return db
+            .selectFrom("user")
+            .select(["id", "hashedPassword"])
+            .where("username", "=", username)
             .executeTakeFirst();
     }
 

@@ -1,5 +1,4 @@
 import { Role } from "$lib/schema";
-import { client } from "$lib/server/prisma";
 import { getConfig, writeConfig } from "$lib/server/config";
 import { fail, type Actions } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
@@ -7,18 +6,12 @@ import { sendTest } from "$lib/server/email";
 import { settingSchema } from "$lib/server/validations";
 import { z } from "zod";
 import { requireRole } from "$lib/server/auth";
+import { groupRepository } from "$lib/server/db/group.repository";
 
 export const load: PageServerLoad = async () => {
     await requireRole(Role.ADMIN);
 
-    const config = await getConfig(undefined, true);
-
-    const groups = await client.group.findMany({
-        select: {
-            id: true,
-            name: true
-        }
-    });
+    const [config, groups] = await Promise.all([getConfig(undefined, true), groupRepository.findAll()]);
 
     return {
         config,

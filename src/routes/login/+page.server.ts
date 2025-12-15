@@ -11,7 +11,6 @@ import { verifyPasswordHash } from "$lib/server/password";
 import { getOIDCConfig } from "$lib/server/openid";
 import { logger } from "$lib/server/logger";
 import z from "zod";
-import { db } from "$lib/server/db";
 import { userRepository } from "$lib/server/db/user.repository";
 
 export const load: PageServerLoad = async ({ locals, request, cookies, url, fetch }) => {
@@ -102,11 +101,7 @@ export const actions: Actions = {
         }
 
         try {
-            const maybeUser = await db
-                .selectFrom("user")
-                .select(["id", "hashedPassword"])
-                .where("username", "=", loginData.data.username)
-                .executeTakeFirst();
+            const maybeUser = await userRepository.findHashedPasswordByUsername(loginData.data.username);
 
             if (!maybeUser) {
                 return fail(400, { username: loginData.data.username, password: "", incorrect: true });

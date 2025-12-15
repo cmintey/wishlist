@@ -3,6 +3,7 @@ import { getConfig } from "$lib/server/config";
 import { client } from "$lib/server/prisma";
 import type { PageServerLoad } from "./$types";
 import { requireRole } from "$lib/server/auth";
+import { groupRepository } from "$lib/server/db/group.repository";
 
 export const load: PageServerLoad = async () => {
     const user = await requireRole(Role.ADMIN);
@@ -30,7 +31,7 @@ export const load: PageServerLoad = async () => {
         }
     });
 
-    const [users, groups, config] = await Promise.all([usersQuery, client.group.findMany(), getConfig()]);
+    const [users, groups, config] = await Promise.all([usersQuery, groupRepository.findAll(), getConfig()]);
 
     return {
         user: {

@@ -1,5 +1,5 @@
 import { init } from "@paralleldrive/cuid2";
-import { db, type NewList } from ".";
+import { db, type ListUpdate, type NewList } from ".";
 import { sql } from "kysely";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
@@ -21,6 +21,10 @@ class ListRepository {
             .values({ id: id(), ...list })
             .returningAll()
             .executeTakeFirst();
+    }
+
+    async updateAllInGroup(groupId: string, updateData: ListUpdate) {
+        await db.updateTable("list").set(updateData).where("groupId", "=", groupId).execute();
     }
 
     async getListsForLoggedInUser(ownerId: string, groupId: string) {
@@ -119,6 +123,15 @@ class ListRepository {
         return query
             .execute()
             .then((res) => res.reduce((prev, res) => ({ ...prev, [res.id]: hash(res.partialHash) }), {}));
+    }
+
+    async getCountForGroup(groupId: string) {
+        return db
+            .selectFrom("list")
+            .select(({ fn }) => fn.countAll<number>().as("listCount"))
+            .where("groupId", "=", groupId)
+            .executeTakeFirstOrThrow()
+            .then((res) => res.listCount);
     }
 }
 

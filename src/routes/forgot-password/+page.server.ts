@@ -1,10 +1,11 @@
 import { getConfig } from "$lib/server/config";
 import { sendPasswordReset } from "$lib/server/email";
-import { client } from "$lib/server/prisma";
 import generateToken, { hashToken } from "$lib/server/token";
 import { fail } from "@sveltejs/kit";
 import { z } from "zod";
 import type { Actions, PageServerLoad } from "./$types";
+import { userRepository } from "$lib/server/db/user.repository";
+import { passwordResetRepository } from "$lib/server/db/passwordReset.repository";
 
 export const load: PageServerLoad = async () => {
     const config = await getConfig();
@@ -25,15 +26,7 @@ export const actions: Actions = {
             return fail(400, { error: true, errors: z.flattenError(emailData.error).fieldErrors });
         }
 
-        const user = await client.user.findUnique({
-            where: {
-                email: emailData.data.email
-            },
-            select: {
-                id: true,
-                email: true
-            }
-        });
+        const user = await userRepository.findBy("email", emailData.data.email);
 
         let token = null;
 
@@ -41,11 +34,9 @@ export const actions: Actions = {
             token = await generateToken();
             const tokenUrl = new URL(`/reset-password?token=${token}`, url);
 
-            await client.passwordReset.create({
-                data: {
-                    userId: user.id,
-                    hashedToken: hashToken(token)
-                }
+            await passwordResetRepository.create({
+                userId: user.id,
+                hashedToken: hashToken(token)
             });
 
             if (config.smtp.enable && user.email) {

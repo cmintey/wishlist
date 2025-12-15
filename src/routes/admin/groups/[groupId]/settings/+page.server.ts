@@ -1,34 +1,21 @@
 import { getConfig, writeConfig } from "$lib/server/config";
-import { client } from "$lib/server/prisma";
 import { fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
 import { settingSchema } from "$lib/server/validations";
 import { requireAdminOrManager } from "$lib/server/auth";
 import z from "zod";
+import { groupRepository } from "$lib/server/db/group.repository";
+import { userGroupRepository } from "$lib/server/db/userGroup.repository";
+import { listRepository } from "$lib/server/db/list.repository";
 
 export const load = (async ({ params }) => {
     await requireAdminOrManager(params.groupId);
 
-    const group = await client.group.findUniqueOrThrow({
-        where: {
-            id: params.groupId
-        },
-        select: {
-            id: true
-        }
-    });
+    const group = await groupRepository.getById(params.groupId);
 
     const [membershipCount, listCount, config] = await Promise.all([
-        client.userGroupMembership.count({
-            where: {
-                groupId: group.id
-            }
-        }),
-        client.list.count({
-            where: {
-                groupId: group.id
-            }
-        }),
+        userGroupRepository.getMembershipCount(group.id),
+        listRepository.getCountForGroup(group.id),
         getConfig(group.id)
     ]);
 
@@ -84,16 +71,8 @@ export const actions: Actions = {
         if (existingConfig.listMode !== newConfig.listMode && newConfig.listMode === "registry") {
             changingToRegistry = true;
             const [membershipCount, listCount] = await Promise.all([
-                client.userGroupMembership.count({
-                    where: {
-                        groupId: params.groupId
-                    }
-                }),
-                client.list.count({
-                    where: {
-                        groupId: params.groupId
-                    }
-                })
+                userGroupRepository.getMembershipCount(params.groupId),
+                listRepository.getCountForGroup(params.groupId)
             ]);
             if (membershipCount > 1 || listCount > 1) {
                 fail(422, {
@@ -108,14 +87,7 @@ export const actions: Actions = {
 
         if (changingToRegistry) {
             // make all lists public in the group (should only be one)
-            await client.list.updateMany({
-                data: {
-                    public: true
-                },
-                where: {
-                    groupId: params.groupId
-                }
-            });
+            await listRepository.updateAllInGroup(params.groupId, { public: true });
         }
 
         return { success: true };

@@ -1,34 +1,21 @@
 import { Role } from "$lib/schema";
-import { client } from "$lib/server/prisma";
 import generateToken, { hashToken } from "$lib/server/token";
 import { redirect, error } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getFormatter } from "$lib/server/i18n";
 import { requireRole } from "$lib/server/auth";
+import { userRepository } from "$lib/server/db/user.repository";
+import { passwordResetRepository } from "$lib/server/db/passwordReset.repository";
 
 export const load: PageServerLoad = async ({ params }) => {
     const user = await requireRole(Role.ADMIN);
     const $t = await getFormatter();
 
-    if (user.username === params.id) {
+    if (user.id === params.id) {
         redirect(303, "/account");
     }
 
-    const editingUser = await client.user.findUnique({
-        where: {
-            id: params.id
-        },
-        select: {
-            username: true,
-            name: true,
-            id: true,
-            role: {
-                select: {
-                    name: true
-                }
-            }
-        }
-    });
+    const editingUser = await userRepository.findById(params.id);
 
     if (!editingUser) error(404, $t("errors.user-not-found"));
 
@@ -40,22 +27,13 @@ export const actions: Actions = {
         await requireRole(Role.ADMIN);
         const $t = await getFormatter();
 
-        const user = await client.user.findUnique({
-            where: {
-                id: params.id
-            },
-            select: {
-                id: true
-            }
-        });
+        const user = await userRepository.findById(params.id);
 
         if (user) {
             const token = await generateToken();
-            await client.passwordReset.create({
-                data: {
-                    userId: user.id,
-                    hashedToken: hashToken(token)
-                }
+            await passwordResetRepository.create({
+                userId: user.id,
+                hashedToken: hashToken(token)
             });
 
             const tokenUrl = new URL(`/reset-password?token=${token}`, url);
@@ -67,28 +45,14 @@ export const actions: Actions = {
     "make-admin": async ({ params }) => {
         await requireRole(Role.ADMIN);
 
-        await client.user.update({
-            where: {
-                id: params.id
-            },
-            data: {
-                roleId: Role.ADMIN
-            }
-        });
+        await userRepository.update(params.id, { roleId: Role.ADMIN });
 
         return { success: true, url: null };
     },
     "remove-admin": async ({ params }) => {
         await requireRole(Role.ADMIN);
 
-        await client.user.update({
-            where: {
-                id: params.id
-            },
-            data: {
-                roleId: Role.USER
-            }
-        });
+        await userRepository.update(params.id, { roleId: Role.USER });
 
         return { success: true, url: null };
     }
