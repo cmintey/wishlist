@@ -31,6 +31,11 @@ export class ListAPI {
     updateItems = async (data: z.infer<typeof listItemsUpdateSchema>[]) => {
         return await this._makeRequest("PATCH", "/items", data);
     };
+
+    search = async (name: string | undefined) => {
+        const query = name ? "?name=" + name : "";
+        return await this._makeRequest("GET", "/items" + query);
+    };
 }
 
 export class ListItemAPI {

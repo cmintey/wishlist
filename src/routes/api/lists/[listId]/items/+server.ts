@@ -7,7 +7,9 @@ import { listItemsUpdateSchema } from "$lib/server/validations";
 import { ItemEvent } from "$lib/events";
 import { requireLoginOrError } from "$lib/server/auth";
 import { logger } from "$lib/server/logger";
-import { getById, verifyUserCanManageList } from "$lib/server/list";
+import { getById, getSlimItems, verifyUserCanManageList, type GetItemsOptions } from "$lib/server/list";
+import { getConfig } from "$lib/server/config";
+import { getActiveMembership } from "$lib/server/group-membership";
 
 export const PATCH: RequestHandler = async ({ request, params }) => {
     const user = await requireLoginOrError();
@@ -52,4 +54,49 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
         logger.error({ err }, "Error patching list items");
         error(404, $t("errors.item-not-found"));
     }
+};
+
+export const GET: RequestHandler = async ({ url, params }) => {
+    const user = await requireLoginOrError();
+    const $t = await getFormatter();
+
+    const group = await getActiveMembership(user);
+    const config = await getConfig(group.id);
+
+    const list = await client.list.findUnique({
+        where: {
+            id: params.listId
+        },
+        select: {
+            id: true,
+            ownerId: true,
+            allowSelfClaims: true,
+            managers: {
+                select: {
+                    id: true
+                }
+            }
+        }
+    });
+
+    if (!list) {
+        return error(404, $t("errors.list-not-found"));
+    }
+
+    const name = url.searchParams.get("name") || undefined;
+
+    const options: GetItemsOptions = {
+        filter: null,
+        sort: null,
+        sortDir: null,
+        suggestionMethod: config.suggestions.method,
+        listOwnerId: list.ownerId,
+        loggedInUserId: user.id,
+        isSelfClaimable: list.allowSelfClaims,
+        listManagers: new Set(list.managers.map(({ id }) => id))
+    };
+    const items = await getSlimItems(params.listId, options, name).then((items) =>
+        items.map((item) => ({ id: item.id, name: item.name, displayOrder: item.lists[0].displayOrder }))
+    );
+    return Response.json(items);
 };

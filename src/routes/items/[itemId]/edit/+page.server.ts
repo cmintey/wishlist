@@ -11,6 +11,7 @@ import { getItemInclusions } from "$lib/server/items";
 import { getAvailableLists, getNextDisplayOrderForLists } from "$lib/server/list";
 import { requireLogin } from "$lib/server/auth";
 import { extractFormData, getItemUpdateSchema } from "$lib/server/validations";
+import { canUserAddItemToLists } from "$lib/server/services/item-crud.service";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
 import { userCanEditOnSomeList } from "$lib/item-util";
@@ -83,8 +84,8 @@ export const actions: Actions = {
         const user = requireLogin();
         const $t = await getFormatter();
 
-        const itemFormSchema = await getItemUpdateSchema();
-        const form = await request.formData().then(extractFormData).then(itemFormSchema.safeParse);
+        const itemUpdateSchema = await getItemUpdateSchema();
+        const form = await request.formData().then(extractFormData).then(itemUpdateSchema.safeParse);
 
         if (!form.success) {
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
@@ -127,6 +128,13 @@ export const actions: Actions = {
             return fail(403, $t("errors.user-is-not-allowed-to-edit-this-item"));
         }
 
+        const newListIds = (lists ?? [])
+            .map(({ id }) => id)
+            .filter((listId) => !item.lists.some(({ list }) => list.id === listId));
+        if (!(await canUserAddItemToLists(user.id, item.userId, newListIds))) {
+            return fail(400, { errors: { lists: [$t("errors.not-authorized")] } });
+        }
+
         let newImageFile: string | undefined | null;
         if (image && isValidImage(image)) {
             newImageFile = await createImage(name, image);
@@ -147,7 +155,12 @@ export const actions: Actions = {
         }
 
         const listsToUpdate: Prisma.ListItemUpdateManyWithoutItemNestedInput | undefined | null =
-            await determineListsForUpdate(user, item, lists, mostWanted);
+            await determineListsForUpdate(
+                user,
+                item,
+                lists?.map(({ id }) => id),
+                mostWanted
+            );
         if (listsToUpdate === null) {
             return fail(400, { errors: { lists: [$t("errors.an-item-must-be-added-to-at-least-one-list")] } });
         }

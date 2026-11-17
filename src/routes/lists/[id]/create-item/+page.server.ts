@@ -12,6 +12,7 @@ import { ItemEvent } from "$lib/events";
 import { getItemInclusions } from "$lib/server/items";
 import { requireLogin } from "$lib/server/auth";
 import { extractFormData, getItemCreateSchema } from "$lib/server/validations";
+import { canUserAddItemToLists } from "$lib/server/services/item-crud.service";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
 
@@ -72,14 +73,35 @@ export const actions: Actions = {
             return fail(404, { success: false, message: $t("errors.user-not-in-group") });
         }
 
-        const itemFormSchema = await getItemCreateSchema();
-        const form = await request.formData().then(extractFormData).then(itemFormSchema.safeParse);
+        const itemCreateSchema = await getItemCreateSchema();
+        const form = await request.formData().then(extractFormData).then(itemCreateSchema.safeParse);
 
         if (!form.success) {
             z.treeifyError(form.error);
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
         }
-        const { url, imageUrl, image, name, price, currency, quantity, note, lists: listIds, mostWanted } = form.data;
+        const {
+            url,
+            imageUrl,
+            image,
+            name,
+            price,
+            currency,
+            quantity,
+            note,
+            lists: desiredLists,
+            mostWanted
+        } = form.data;
+
+        if (
+            !(await canUserAddItemToLists(
+                user.id,
+                list.owner.id,
+                desiredLists.map(({ id }) => id)
+            ))
+        ) {
+            return fail(400, { errors: { lists: [$t("errors.not-authorized")] } });
+        }
 
         let newImageFile: string | undefined | null;
         if (image && isValidImage(image)) {
@@ -100,6 +122,7 @@ export const actions: Actions = {
                 .then((itemPrice) => (itemPriceId = itemPrice.id));
         }
 
+        const listIds = desiredLists.map(({ id }) => id);
         const lists = await client.list.findMany({
             select: {
                 id: true,

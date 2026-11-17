@@ -104,7 +104,6 @@
     <input
         bind:this={inputElement}
         id={`formatted-${id}`}
-        name={`formatted-${name}`}
         class="ig-input"
         autocomplete="off"
         {disabled}

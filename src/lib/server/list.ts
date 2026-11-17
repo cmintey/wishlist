@@ -179,6 +179,92 @@ export const getById = async (id: string) => {
 };
 
 export const getItems = async (listId: string, options: GetItemsOptions) => {
+    const list = await client.list.findUnique({
+        where: {
+            id: listId
+        },
+        select: {
+            id: true
+        }
+    });
+
+    if (!list) {
+        return [];
+    }
+
+    const items = await client.item.findMany({
+        where: {
+            lists: {
+                some: {
+                    listId: list.id
+                },
+                every: getItemsFilter(options)
+            }
+        },
+        include: getItemInclusions(list.id)
+    });
+
+    return items
+        .filter((item) => item.lists.length > 0) // need to filter out items not on a list because prisma generates a stupid query
+        .map((i) => toItemOnListDTO(i, list.id))
+        .filter(claimFilter(options.filter, options.loggedInUserId))
+        .toSorted(
+            itemSorter({
+                sort: options.sort,
+                dir: options.sortDir,
+                userId: options.loggedInUserId,
+                listOwnerId: options.listOwnerId,
+                isSelfClaimable: options.isSelfClaimable
+            })
+        );
+};
+
+export const getSlimItems = async (listId: string, options: GetItemsOptions, nameFilter?: string | undefined) => {
+    const list = await client.list.findUnique({
+        where: {
+            id: listId
+        },
+        select: {
+            id: true
+        }
+    });
+
+    if (!list) {
+        return [];
+    }
+
+    const items = await client.item.findMany({
+        where: {
+            name: {
+                contains: nameFilter
+            },
+            lists: {
+                some: {
+                    listId: list.id
+                },
+                every: getItemsFilter(options)
+            }
+        },
+        select: {
+            id: true,
+            name: true,
+            lists: {
+                select: {
+                    displayOrder: true
+                },
+                where: {
+                    listId: list.id
+                }
+            }
+        }
+    });
+
+    return items
+        .filter((item) => item.lists.length > 0) // need to filter out items not on a list because prisma generates a stupid query
+        .toSorted((a, b) => (a.lists[0].displayOrder ?? Infinity) - (b.lists[0].displayOrder ?? Infinity));
+};
+
+const getItemsFilter = (options: GetItemsOptions) => {
     const itemListFilter: Prisma.ListItemWhereInput = {};
 
     // In "approval" mode, don't show items awaiting approval unless the logged in user is the owner or manager
@@ -206,44 +292,7 @@ export const getItems = async (listId: string, options: GetItemsOptions) => {
         }
     }
 
-    const list = await client.list.findUnique({
-        where: {
-            id: listId
-        },
-        select: {
-            id: true
-        }
-    });
-
-    if (!list) {
-        return [];
-    }
-
-    const items = await client.item.findMany({
-        where: {
-            lists: {
-                some: {
-                    listId: list.id
-                },
-                every: itemListFilter
-            }
-        },
-        include: getItemInclusions(list.id)
-    });
-
-    return items
-        .filter((item) => item.lists.length > 0) // need to filter out items not on a list because prisma generates a stupid query
-        .map((i) => toItemOnListDTO(i, list.id))
-        .filter(claimFilter(options.filter, options.loggedInUserId))
-        .toSorted(
-            itemSorter({
-                sort: options.sort,
-                dir: options.sortDir,
-                userId: options.loggedInUserId,
-                listOwnerId: options.listOwnerId,
-                isSelfClaimable: options.isSelfClaimable
-            })
-        );
+    return itemListFilter;
 };
 
 const availableListSelection: Prisma.ListFindManyArgs["select"] = {
@@ -271,7 +320,6 @@ const availableListSelection: Prisma.ListFindManyArgs["select"] = {
  */
 export const getAvailableLists = async (ownerId: string, loggedInUserId: string) => {
     if (ownerId === loggedInUserId) {
-        // TODO: also add managed lists here
         const usersLists = await client.list.findMany({
             select: availableListSelection,
             where: {

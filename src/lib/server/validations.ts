@@ -3,6 +3,7 @@ import { init, meterLabel } from "$lib/zxcvbn";
 import { getConfig } from "./config";
 import { getFormatter } from "./i18n";
 import { getLocale } from "$lib/server/i18n";
+import { unflatten } from "flat";
 
 export const loadLocale = async (locale_: string) => {
     try {
@@ -130,9 +131,8 @@ export const listItemClaimUpdateSchema = z.object({
 
 export const getItemCreateSchema = async () => {
     const $t = await getFormatter();
-
     return z.object({
-        url: z.url().optional(),
+        url: z.url().nullish().default(null),
         name: z.string(),
         price: z.string().optional(),
         currency: z.string().optional(),
@@ -141,42 +141,45 @@ export const getItemCreateSchema = async () => {
             .max(999)
             .optional()
             .transform((v) => (v === undefined ? null : v)),
-        imageUrl: z.string().optional(),
+        imageUrl: z.string().nullish().default(null),
         image: z.instanceof(File).optional(),
         mostWanted: z.coerce.boolean().default(false),
-        note: z.string().optional(),
+        note: z.string().nullish().default(null),
         lists: z
-            .union([z.string(), z.tuple([z.string()], z.string())], {
-                error: $t("errors.an-item-must-be-added-to-at-least-one-list")
-            })
-            .transform((v) => (typeof v === "string" ? [v] : v))
+            .discriminatedUnion("addTo", [
+                z.object({
+                    id: z.string(),
+                    addTo: z.enum(["none", "top", "bottom"])
+                }),
+                z.object({
+                    id: z.string(),
+                    addTo: z.literal("before"),
+                    item: z.coerce.number()
+                })
+            ])
+            .array()
+            .min(1, $t("errors.an-item-must-be-added-to-at-least-one-list"))
     });
 };
 
-export const getItemUpdateSchema = async () => {
-    return getItemCreateSchema().then((itemCreateSchema) =>
+export const getItemUpdateSchema = async () =>
+    getItemCreateSchema().then((itemCreateSchema) =>
         itemCreateSchema.extend(
             z.object({
-                url: z.string().nullish().default(null),
-                imageUrl: z.string().nullish().default(null),
-                note: z.string().nullish().default(null),
                 lists: z.optional(itemCreateSchema.shape.lists)
             }).shape
         )
     );
-};
 
 export const extractFormData = (formData: FormData) => {
-    const data = [...formData.entries().filter(([_k, v]) => v.toString())].reduce<
-        Record<string, FormDataEntryValue | FormDataEntryValue[]>
-    >(
+    const data = [...formData.entries().filter(([_k, v]) => v.toString())].reduce(
         (data, [key, value]) => ({
             ...data,
             [key]: key in data ? (Array.isArray(data[key]) ? [...data[key], value] : [data[key], value]) : value
         }),
-        {}
+        {} as Record<string, FormDataEntryValue | FormDataEntryValue[]>
     );
-    return data;
+    return unflatten(data) as Record<string, FormDataEntryValue | FormDataEntryValue[]>;
 };
 
 export const createPublicUserSchema = z.object({
