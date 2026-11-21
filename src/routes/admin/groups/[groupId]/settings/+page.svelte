@@ -29,6 +29,7 @@
 >
     <General
         {config}
+        envManagedKeys={data.envManagedKeys}
         forGroup
         groupUserCount={data.membershipCount}
         groups={[]}

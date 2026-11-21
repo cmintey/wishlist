@@ -14,6 +14,7 @@ import { extractFormData, getItemUpdateSchema } from "$lib/server/validations";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
 import { userCanEditOnSomeList } from "$lib/item-util";
+import { getActiveMembership } from "$lib/server/group-membership";
 
 export const load: PageServerLoad = async ({ params }) => {
     const user = requireLogin();
@@ -61,6 +62,8 @@ export const load: PageServerLoad = async ({ params }) => {
     }
 
     const lists = await getAvailableLists(item.userId, user.id);
+    const activeMembership = await getActiveMembership(user);
+    const config = await getConfig(activeMembership.groupId);
 
     return {
         user,
@@ -74,7 +77,8 @@ export const load: PageServerLoad = async ({ params }) => {
                     list.managers.find(({ userId }) => userId === user.id) !== undefined
             }))
         },
-        lists
+        lists,
+        defaultCurrency: config.defaultCurrency
     };
 };
 
