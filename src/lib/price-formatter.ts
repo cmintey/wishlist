@@ -69,7 +69,8 @@ export const getPriceValue = (item: ItemWithPrice, locale?: string) => {
 
 export const getMinorUnits = (value: number, currency: string, locale?: string) => {
     const maxFracDigits = getMaximumFractionDigits(currency, locale);
-    return value * Math.pow(10, maxFracDigits);
+    // Round, since floating point error can leave a fraction which is lost when saved as an integer
+    return Math.round(value * Math.pow(10, maxFracDigits));
 };
 
 const defaultConfig: LocaleConfig = {
