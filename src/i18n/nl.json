@@ -24,7 +24,8 @@
         "upload-profile-image": "profielfoto uploaden",
         "wishlist-logo": "Wenslijst Logo",
         "remove-manager-name": "Verwijder {name}",
-        "user-menu": "Gebruikersmenu"
+        "user-menu": "Gebruikersmenu",
+        "claimed-progress": "Geclaimd"
     },
     "admin": {
         "about": "Over",
@@ -137,7 +138,14 @@
         "smtp-ignore-cert-check-description": "Het TLS-certificaat niet valideren. Meestal gebruikt voor lokale verbindingen. Niet aangeraden.",
         "smtp-use-tls": "Gebruik TLS",
         "smtp-use-tls-description": "Verbind met de SMTP-server door direct TLS te gebruiken in plaats van STARTTLS. Meestal gebruikt met poort 465.",
-        "clear-sessions": "Wis gebruikerssessies"
+        "clear-sessions": "Wis gebruikerssessies",
+        "clear-sessions-confirmation": "Weet je zeker dat je de sessies van deze gebruiker wilt verwijderen? De gebruiker wordt uitgelogd op alle apparaten en moet opnieuw inloggen.",
+        "clear-sessions-success": "De sessies van deze gebruiker zijn verwijderd. De gebruiker moet opnieuw inloggen.",
+        "oidc-admin-group": "Administratorgroep",
+        "oidc-admin-group-description": "Gebruikers in deze groep krijgen de administratorrol, en gebruikers buiten deze groep verliezen die, bij iedere login. Laat leeg om administrators in Wishlist te beheren.",
+        "oidc-env-managed": "Sommige van deze instellingen worden beheerd via omgevingsvariabelen en kunnen hier niet gewijzigd worden.",
+        "show-name-publicly": "Maak naam publiek zichtbaar",
+        "show-name-publicly-tooltip": "Wanneer ingeschakeld is de naam op een openbare claim zichtbaar voor iedereen die de lijst bekijkt."
     },
     "app": {
         "home": "Start",
@@ -264,7 +272,8 @@
         "valid-url-not-provided": "Geldige url niet verstrekt",
         "email-is-required-for-public-claims": "Email is vereist voor publieke claims",
         "oidc-error": "Authenticeren met OAuth is mislukt",
-        "display-order-invalid": "Volgorde van weergave dient tussen {min} en {max} te zijn"
+        "display-order-invalid": "Volgorde van weergave dient tussen {min} en {max} te zijn",
+        "no-claim-on-behalf-of": "Kan item niet claimen namens een andere gebruiker"
     },
     "general": {
         "add-a-description": "Voeg een beschrijving toe",
