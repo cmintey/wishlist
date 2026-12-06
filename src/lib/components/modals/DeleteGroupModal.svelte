@@ -4,6 +4,7 @@
     import { goto } from "$app/navigation";
     import AlertModal from "./AlertModal.svelte";
     import ConfirmModal from "./ConfirmModal.svelte";
+    import SafeHTML from "../SafeHTML.svelte";
 
     interface Props {
         groupId: string;
@@ -39,7 +40,7 @@
             <button {...props} class="preset-filled-error-500 btn w-fit">{$t("admin.delete-group-title")}</button>
         {/snippet}
         {#snippet description()}
-            {@html $t("admin.delete-group-message")}
+            <SafeHTML html={$t("admin.delete-group-message")}></SafeHTML>
         {/snippet}
     </ConfirmModal>
 {/if}

@@ -11,6 +11,7 @@
     import DeleteGroupModal from "$lib/components/modals/DeleteGroupModal.svelte";
     import ConfirmModal from "$lib/components/modals/ConfirmModal.svelte";
     import AddUserModal from "$lib/components/modals/AddUserModal.svelte";
+    import SafeHTML from "$lib/components/SafeHTML.svelte";
 
     const { data }: PageProps = $props();
     const t = getFormatter();
@@ -51,7 +52,7 @@
     </div>
 {:else}
     <Alert type="info">
-        {@html $t("admin.registry-mode-alert-text")}
+        <SafeHTML html={$t("admin.registry-mode-alert-text")}></SafeHTML>
     </Alert>
 {/if}
 
@@ -102,7 +103,7 @@
                                 title={$t("admin.remove-member-title")}
                             >
                                 {#snippet description()}
-                                    {@html $t("admin.remove-member-message")}
+                                    <SafeHTML html={$t("admin.remove-member-message")}></SafeHTML>
                                 {/snippet}
                                 {#snippet trigger(props)}
                                     <button

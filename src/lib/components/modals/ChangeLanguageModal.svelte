@@ -3,6 +3,7 @@
     import { getFormatter, supportedLangs } from "$lib/i18n";
     import { Dialog } from "@skeletonlabs/skeleton-svelte";
     import BaseModal, { type BaseModalProps } from "./BaseModal.svelte";
+    import SafeHTML from "../SafeHTML.svelte";
 
     interface Props {
         trigger: BaseModalProps["trigger"];
@@ -66,12 +67,14 @@
             {/if}
         </label>
         <p class="subtext pt-2">
-            {@html $t("general.dont-see-language", {
-                values: {
-                    href: "https://github.com/cmintey/wishlist/tree/main?tab=readme-ov-file#translations",
-                    class: "anchor"
-                }
-            })}
+            <SafeHTML
+                html={$t("general.dont-see-language", {
+                    values: {
+                        href: "https://github.com/cmintey/wishlist/tree/main?tab=readme-ov-file#translations",
+                        class: "anchor"
+                    }
+                })}
+            ></SafeHTML>
         </p>
     </form>
 </BaseModal>
