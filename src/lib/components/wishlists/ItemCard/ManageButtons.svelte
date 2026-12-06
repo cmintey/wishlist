@@ -47,8 +47,7 @@
 {#snippet approvalButton(approve: boolean)}
     <ConfirmModal onConfirm={() => handleApproval(approve)}>
         {#snippet description()}
-            <SafeHTML
-                html={$t("wishes.approval-confirmation", { values: { name: item.addedBy?.name, approve } })}
+            <SafeHTML html={$t("wishes.approval-confirmation", { values: { name: item.addedBy?.name, approve } })}
             ></SafeHTML>
         {/snippet}
         {#snippet trigger(props)}
