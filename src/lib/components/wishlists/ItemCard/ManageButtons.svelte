@@ -9,6 +9,7 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { userCanEdit } from "$lib/item-util";
+    import SafeHTML from "$lib/components/SafeHTML.svelte";
 
     interface Props extends Pick<InternalItemCardProps, "item" | "user" | "userCanManage"> {
         onEdit?: VoidFunction;
@@ -46,7 +47,8 @@
 {#snippet approvalButton(approve: boolean)}
     <ConfirmModal onConfirm={() => handleApproval(approve)}>
         {#snippet description()}
-            {@html $t("wishes.approval-confirmation", { values: { name: item.addedBy?.name, approve } })}
+            <SafeHTML html={$t("wishes.approval-confirmation", { values: { name: item.addedBy?.name, approve } })}
+            ></SafeHTML>
         {/snippet}
         {#snippet trigger(props)}
             <button

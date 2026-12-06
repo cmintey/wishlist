@@ -1,4 +1,5 @@
 <script lang="ts">
+    import SafeHTML from "$lib/components/SafeHTML.svelte";
     import { defaultLang, getFormatter, getLocale } from "$lib/i18n";
     import { getDateFormatter } from "svelte-i18n";
 
@@ -18,10 +19,12 @@
 <div class="flex flex-col space-y-2">
     <h2 class="h2">Wishlist</h2>
     <span>
-        {@html $t("admin.version", { values: { version, href: versionHref, class: "anchor" } })}
+        <SafeHTML html={$t("admin.version", { values: { version, href: versionHref, class: "anchor" } })}></SafeHTML>
     </span>
     <span>
-        {@html $t("admin.build", { values: { sha: sha ? sha : $t("admin.dev"), href: shaHref, class: "anchor" } })}
+        <SafeHTML
+            html={$t("admin.build", { values: { sha: sha ? sha : $t("admin.dev"), href: shaHref, class: "anchor" } })}
+        ></SafeHTML>
     </span>
     <span>
         {$t("admin.build-date", {

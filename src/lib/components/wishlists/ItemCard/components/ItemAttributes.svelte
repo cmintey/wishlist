@@ -1,5 +1,6 @@
 <script lang="ts">
     import Markdown from "$lib/components/Markdown.svelte";
+    import SafeHTML from "$lib/components/SafeHTML.svelte";
     import type { ClaimDTO } from "$lib/dtos/item-dto";
     import { getFormatter } from "$lib/i18n";
     import { formatPrice } from "$lib/price-formatter";
@@ -93,17 +94,23 @@
     <iconify-icon icon="ion:person"></iconify-icon>
     <span class="text-wrap" data-testid="added-by">
         {#if showFor}
-            {@html $t("wishes.for", { values: { name: item.user.name, class: "text-secondary-900-100 font-bold" } })}
+            <SafeHTML
+                html={$t("wishes.for", { values: { name: item.user.name, class: "text-secondary-900-100 font-bold" } })}
+            ></SafeHTML>
         {:else if !onPublicList}
-            {@html $t("wishes.added-by", {
-                values: { name: item.addedBy.name, class: "text-secondary-900-100 font-bold" }
-            })}
+            <SafeHTML
+                html={$t("wishes.added-by", {
+                    values: { name: item.addedBy.name, class: "text-secondary-900-100 font-bold" }
+                })}
+            ></SafeHTML>
         {:else}
-            {@html item.addedBy.id === item.user.id
-                ? $t("wishes.added-by", {
-                      values: { name: item.addedBy.name, class: "text-secondary-900-100 font-bold" }
-                  })
-                : $t("wishes.added-by-somebody-else", { values: { class: "text-secondary-900-100 font-bold" } })}
+            <SafeHTML
+                html={item.addedBy.id === item.user.id
+                    ? $t("wishes.added-by", {
+                          values: { name: item.addedBy.name, class: "text-secondary-900-100 font-bold" }
+                      })
+                    : $t("wishes.added-by-somebody-else", { values: { class: "text-secondary-900-100 font-bold" } })}
+            ></SafeHTML>
         {/if}
     </span>
 </div>
