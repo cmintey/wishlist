@@ -130,14 +130,16 @@
     </span>
 </div>
 
-<!-- Date added (unknown for items created before this field existed) -->
-{#if createdAt}
+<!-- Date added: item drawer only (unknown for items created before this field existed) -->
+{#if showDetail && createdAt}
     <div class="flex items-center gap-2">
         <iconify-icon icon="ion:calendar"></iconify-icon>
         <span class="text-wrap" data-testid="added-on" title={createdAt.toLocaleString(locale)}>
-            {@html $t("wishes.added-on", {
-                values: { date: dateFormatter.format(createdAt), class: "text-secondary-900-100 font-bold" }
-            })}
+            <SafeHTML
+                html={$t("wishes.added-on", {
+                    values: { date: dateFormatter.format(createdAt), class: "text-secondary-900-100 font-bold" }
+                })}
+            ></SafeHTML>
             <span class="subtext">({relativeAge(createdAt)})</span>
         </span>
     </div>
