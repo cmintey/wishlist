@@ -35,7 +35,7 @@ RUN pnpm build && pnpm prune --prod
 FROM --platform=$BUILDPLATFORM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS caddy
 
 ARG TARGETPLATFORM
-ARG CADDY_VERSION=2.10.0
+ARG CADDY_VERSION=2.11.9
 
 WORKDIR /
 RUN apk add --no-cache curl tar
@@ -52,7 +52,6 @@ RUN case "${TARGETPLATFORM}" in \
 FROM --platform=$BUILDPLATFORM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS curl
 
 ARG TARGETPLATFORM
-ARG VERSION=2.4.2
 
 WORKDIR /
 RUN apk add --no-cache curl tar jq
