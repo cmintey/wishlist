@@ -76,7 +76,7 @@
         "@zxcvbn-ts/language-fr": "^4.0.0",
         "dotenv": "^18.0.0",
         "handlebars": "^4.7.8",
-        "impit": "^0.14.6",
+        "impers": "^0.1.4",
         "ipaddr.js": "^2.5.0",
         "metascraper": "^5.49.1",
         "metascraper-image": "^5.49.1",

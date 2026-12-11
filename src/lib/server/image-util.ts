@@ -7,7 +7,7 @@ import { ReadableStream } from "stream/web";
 import { createWriteStream } from "node:fs";
 import { error } from "@sveltejs/kit";
 import { env } from "$env/dynamic/private";
-import { getSafeUrl } from "./safeurl";
+import { fetch } from "./fetch/fech";
 
 const DEFAULT_MAX_IMAGE_SIZE = 5000000;
 
@@ -21,31 +21,6 @@ const slugify = (str: string) => {
         .replace(/\s+/g, "-") // replace spaces with hyphens
         .substring(0, 64) // trim to a reasonable file name limit
         .replace(/-+/g, "-"); // remove consecutive hyphens
-};
-
-const fetchImage = async (imageUrl: string, redirectNum: number = 0) => {
-    if (redirectNum === 5) {
-        logger.error("Unable to fetch image after 5 redirects");
-        return null;
-    }
-    try {
-        const url = await getSafeUrl(imageUrl);
-        if (!url) {
-            logger.error("URL resolved to a private access - blocking the request.");
-            return null;
-        }
-        const resp = await fetch(url, { redirect: "manual" });
-        if (resp.type === "opaqueredirect" && resp.headers.has("Location")) {
-            fetchImage(resp.headers.get("Location")!, redirectNum + 1);
-        } else if (resp.ok && resp.body) {
-            return Readable.fromWeb(resp.body as unknown as ReadableStream<any>);
-        } else {
-            return null;
-        }
-    } catch (err) {
-        logger.error({ err }, "Failed to fetch image");
-        return null;
-    }
 };
 
 export const isValidImage = (image: File) => {
@@ -62,9 +37,9 @@ export const createImage = async (filename: string, image: File | string | null 
 
     let dataStream: Readable;
     if (typeof image === "string") {
-        const res = await fetchImage(image);
+        const res = await fetch(image, null);
         if (res) {
-            dataStream = res;
+            dataStream = await res.aContent().then((content) => Readable.from(content));
         } else {
             return null;
         }

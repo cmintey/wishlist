@@ -48,6 +48,23 @@ RUN case "${TARGETPLATFORM}" in \
     curl -L "https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}/caddy_${CADDY_VERSION}_linux_${ARCH}.tar.gz" \
     | tar -xz
 
+# Download curl-impersonate from github
+FROM --platform=$BUILDPLATFORM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS curl
+
+ARG TARGETPLATFORM
+ARG VERSION=2.4.2
+
+WORKDIR /
+RUN apk add --no-cache curl tar jq
+RUN 
+RUN case "${TARGETPLATFORM}" in \
+    "linux/amd64") ARCH="aarch64-linux-gnu" ;; \
+    "linux/arm64") ARCH="x86_64-linux-gnu" ;; \
+    *) echo "Unsupported platform: ${TARGETPLATFORM}" && exit 1 ;; \
+    esac && \
+    curl -L "$(curl -fsSL https://api.github.com/repos/lexiforest/curl-impersonate/releases/latest | jq -r --arg arch "$ARCH" '.assets[] | select(.name|test("^curl-impersonate.*" + $arch + ".*\\.tar\\.gz$")) | .browser_download_url' | head -n1)" \
+    | tar -xz
+
 # Bring everything together
 FROM base AS app
 ENV NODE_ENV=production \
@@ -55,10 +72,11 @@ ENV NODE_ENV=production \
     PRISMA_HIDE_UPDATE_MESSAGE=1
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssl \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=caddy /caddy /usr/bin/caddy
+COPY --from=curl /curl-impersonate /usr/bin/curl-impersonate
 COPY ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "entrypoint.sh", "prisma.config.ts", "Caddyfile", "./"]
 COPY ./templates/ ./templates
 COPY ./prisma/ ./prisma/

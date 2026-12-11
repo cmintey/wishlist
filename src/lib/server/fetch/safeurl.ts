@@ -1,5 +1,5 @@
 import { lookup } from "dns/promises";
-import { logger as baseLogger } from "./logger";
+import { logger as baseLogger } from "../logger";
 import ipaddr, { IPv4, IPv6 } from "ipaddr.js";
 import { env } from "$env/dynamic/private";
 
@@ -13,7 +13,12 @@ interface RangeList<T> {
     [rangeName: string]: [T, number] | [T, number][];
 }
 
-export async function getSafeUrl(url: string | URL | null): Promise<URL | null> {
+interface ResolvedURL {
+    url: URL;
+    ip: string;
+}
+
+export async function getSafeUrl(url: string | URL | null): Promise<ResolvedURL | null> {
     if (!url) {
         return null;
     }
@@ -54,12 +59,7 @@ export async function getSafeUrl(url: string | URL | null): Promise<URL | null> 
         if (processedIp.range() !== "unicast") {
             if (ipaddr.subnetMatch(processedIp, allowedIps) === "allowList") {
                 logger.debug({ url, ip: processedIp.toString() }, "Url resolves to a IP address within the allow list");
-
-                try {
-                    return normalizedUrl;
-                } catch {
-                    return null;
-                }
+                return { url: normalizedUrl, ip: processedIp.toString() };
             }
 
             logger.debug(
@@ -69,7 +69,8 @@ export async function getSafeUrl(url: string | URL | null): Promise<URL | null> 
             return null;
         }
 
-        return normalizedUrl;
+        logger.debug({ url, ip: processedIp.toString() }, "Resolved url");
+        return { url: normalizedUrl, ip: processedIp.toString() };
     } catch (err) {
         logger.error({ err }, "Error while checking IP against private ranges");
     }
