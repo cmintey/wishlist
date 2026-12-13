@@ -59,7 +59,10 @@ These checks are run in the CI pipeline.
 pnpm check
 pnpm lint
 pnpm format --write
+pnpm test:unit
 ```
+
+`pnpm test:unit` runs the Vitest unit tests (`src/**/*.test.ts`). End-to-end tests use Playwright (`pnpm test`).
 
 ### Build
 

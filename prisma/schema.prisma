@@ -26,6 +26,9 @@ model User {
     lists               List[]
     preferredLanguage   String?
     managedLists        ListManager[]
+    secretSantaDraws    SecretSantaParticipant[] @relation("SecretSantaGiver")
+    secretSantaMatches  SecretSantaParticipant[] @relation("SecretSantaRecipient")
+    secretSantaViews    SecretSantaResultView[]
 
     @@map("user")
 }
@@ -63,6 +66,7 @@ model Group {
     name                String                @unique
     UserGroupMembership UserGroupMembership[]
     lists               List[]
+    secretSantaDraws    SecretSantaDraw[]
 
     @@map("group")
 }
@@ -182,6 +186,51 @@ model ItemClaim {
     @@index([itemId])
     @@index([claimedById])
     @@map("list_item_claim")
+}
+
+model SecretSantaDraw {
+    id             String                   @id @unique @default(cuid())
+    name           String
+    exchangeDate   DateTime?
+    budgetValue    Int?
+    budgetCurrency String?
+    group          Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    groupId        String
+    createdAt      DateTime                 @default(now())
+    drawnAt        DateTime                 @default(now())
+    participants   SecretSantaParticipant[]
+    resultViews    SecretSantaResultView[]
+
+    @@index([groupId])
+    @@map("secret_santa_draw")
+}
+
+model SecretSantaParticipant {
+    id          String          @id @unique @default(uuid())
+    draw        SecretSantaDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+    drawId      String
+    user        User            @relation(name: "SecretSantaGiver", fields: [userId], references: [id], onDelete: Cascade)
+    userId      String
+    recipient   User?           @relation(name: "SecretSantaRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+    recipientId String?
+    viewedAt    DateTime?
+    emailSentAt DateTime?
+
+    @@unique([drawId, userId])
+    @@index([userId])
+    @@map("secret_santa_participant")
+}
+
+model SecretSantaResultView {
+    id         String          @id @unique @default(uuid())
+    draw       SecretSantaDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+    drawId     String
+    viewedBy   User?           @relation(fields: [viewedById], references: [id], onDelete: SetNull)
+    viewedById String?
+    viewedAt   DateTime        @default(now())
+
+    @@index([drawId])
+    @@map("secret_santa_result_view")
 }
 
 model PasswordReset {

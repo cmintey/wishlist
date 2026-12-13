@@ -1,5 +1,6 @@
 <script lang="ts">
     import { invalidateAll } from "$app/navigation";
+    import { page } from "$app/state";
     import { Role } from "$lib/schema";
     import Avatar from "../../Avatar.svelte";
     import GroupSubMenu from "./GroupSubMenu.svelte";
@@ -50,6 +51,14 @@
                                     <span class="flex-auto">{$t("admin.account")}</span>
                                 </a>
                             </li>
+                            {#if page.data.hasSecretSanta}
+                                <li>
+                                    <a href="/secret-santa" onclick={closeMenu}>
+                                        <iconify-icon icon="ion:gift"></iconify-icon>
+                                        <span class="flex-auto">{$t("secret-santa.secret-santa")}</span>
+                                    </a>
+                                </li>
+                            {/if}
                             {#if user.roleId == Role.ADMIN}
                                 <li>
                                     <a href="/admin" onclick={closeMenu}>
