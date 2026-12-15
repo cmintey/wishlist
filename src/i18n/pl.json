@@ -79,7 +79,8 @@
         "secret-santa-draw-not-found": "Nie znaleziono losowania",
         "secret-santa-not-enough-participants": "Losowanie wymaga co najmniej {min} uczestników",
         "secret-santa-participants-not-in-group": "Wszyscy uczestnicy muszą należeć do wybranej grupy",
-        "secret-santa-registry-mode": "Nie można przeprowadzić losowania w grupie działającej w trybie spisu"
+        "secret-santa-registry-mode": "Nie można przeprowadzić losowania w grupie działającej w trybie spisu",
+        "secret-santa-no-valid-draw": "Żadne losowanie nie spełnia wykluczeń. Usuń część wykluczeń albo zmniejsz liczbę poprzednich losowań do uniknięcia."
     },
     "general": {
         "weak": "Słabe",
@@ -519,6 +520,9 @@
     },
     "unable-to-load-icons": "Nie udało się wczytać ikon.",
     "secret-santa": {
+        "add-exclusion": "Dodaj",
+        "avoid-previous-draws": "Unikaj par z poprzednich losowań",
+        "avoid-previous-draws-description": "Nikt nie wylosuje osoby, którą wylosował w tylu ostatnich losowaniach tej grupy. Wpisz 0, aby dopuścić powtórki.",
         "budget": "Budżet",
         "budget-value": "Budżet: {budget}",
         "create-draw": "Losuj",
@@ -534,6 +538,10 @@
         "emails-sent": "{count, plural, one {Wysłano # wiadomość} few {Wysłano # wiadomości} many {Wysłano # wiadomości} other {Wysłano # wiadomości}}",
         "enable-tooltip": "Pozwala administratorom organizować losowania Tajnego Mikołaja wśród członków grupy. Uczestnicy znajdą wylosowaną osobę w menu użytkownika.",
         "exchange-date": "Data wymiany prezentów",
+        "exclusion-giver": "Daje prezent",
+        "exclusion-recipient": "Nie może wylosować",
+        "exclusions": "Wykluczenia",
+        "exclusions-description": "Pary, które nie mogą zostać wylosowane, np. z poprzednich lat albo między partnerami. Wykluczenie działa tylko w jedną stronę.",
         "giver": "Daje prezent",
         "hide-results": "Ukryj",
         "incomplete-description": "Osoba wylosowana przez jednego z uczestników została usunięta. Przeprowadź losowanie ponownie, aby każdy miał komu dać prezent.",
@@ -556,6 +564,7 @@
         "redraw": "Losuj ponownie",
         "redraw-confirmation": "Ponowne losowanie zastąpi wszystkie pary. Wyniki, które uczestnicy już otworzyli, przestaną być aktualne. Kontynuować?",
         "redraw-success": "Wylosowano nowe pary",
+        "remove-exclusion": "Usuń wykluczenie",
         "results": "Wyniki",
         "results-description": "Poniżej widać wszystkie pary. Ukryj je, gdy skończysz.",
         "results-viewed-entry": "{name}, {date}",

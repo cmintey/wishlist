@@ -3,6 +3,7 @@ import { init, meterLabel } from "$lib/zxcvbn";
 import { getConfig } from "./config";
 import { getFormatter } from "./i18n";
 import { getLocale } from "$lib/server/i18n";
+import { MAX_AVOID_PREVIOUS_DRAWS } from "$lib/secret-santa";
 
 export const loadLocale = async (locale_: string) => {
     try {
@@ -200,6 +201,22 @@ export const getSecretSantaDrawSchema = async () => {
         participants: z
             .union([z.string(), z.string().array()])
             .default([])
+            .transform((v) => (typeof v === "string" ? [v] : v)),
+        // Each exclusion is sent as "giverId:recipientId"
+        exclusions: z
+            .union([z.string(), z.string().array()])
+            .default([])
             .transform((v) => (typeof v === "string" ? [v] : v))
+            .pipe(
+                z
+                    .string()
+                    .regex(/^[^:]+:[^:]+$/)
+                    .transform((v) => {
+                        const [giverId, recipientId] = v.split(":");
+                        return { giverId, recipientId };
+                    })
+                    .array()
+            ),
+        avoidPreviousDraws: z.coerce.number().int().min(0).max(MAX_AVOID_PREVIOUS_DRAWS).default(0)
     });
 };

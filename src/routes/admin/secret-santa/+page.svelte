@@ -5,7 +5,7 @@
     import { toaster } from "$lib/components/toaster";
     import { getFormatter, getLocale } from "$lib/i18n";
     import { getDefaultCurrency } from "$lib/price-formatter";
-    import { formatExchangeDate } from "$lib/secret-santa";
+    import { formatExchangeDate, MAX_AVOID_PREVIOUS_DRAWS } from "$lib/secret-santa";
     import type { PageProps } from "./$types";
 
     const { data, form }: PageProps = $props();
@@ -18,12 +18,42 @@
     let budget: number | null = $state(null);
     let currency = $state(getDefaultCurrency());
     let submitting = $state(false);
+    let exclusions: { giverId: string; recipientId: string }[] = $state([]);
+    let exclusionGiver = $state("");
+    let exclusionRecipient = $state("");
 
     const members = $derived(data.groups.find(({ id }) => id === groupId)?.members ?? []);
     const allSelected = $derived(members.length > 0 && selected.length === members.length);
+    const participants = $derived(members.filter(({ id }) => selected.includes(id)));
+    const memberById = $derived(new Map(members.map((member) => [member.id, member])));
+    // Exclusions of deselected participants are kept so they return when the participant is selected again
+    const activeExclusions = $derived(
+        exclusions.filter(({ giverId, recipientId }) => selected.includes(giverId) && selected.includes(recipientId))
+    );
+    const canAddExclusion = $derived(
+        exclusionGiver !== "" &&
+            exclusionRecipient !== "" &&
+            exclusionGiver !== exclusionRecipient &&
+            !exclusions.some(
+                ({ giverId, recipientId }) => giverId === exclusionGiver && recipientId === exclusionRecipient
+            )
+    );
 
     const onGroupChange = () => {
         selected = [];
+        exclusions = [];
+        exclusionGiver = "";
+        exclusionRecipient = "";
+    };
+
+    const addExclusion = () => {
+        if (!canAddExclusion) return;
+        exclusions = [...exclusions, { giverId: exclusionGiver, recipientId: exclusionRecipient }];
+        exclusionRecipient = "";
+    };
+
+    const removeExclusion = (giverId: string, recipientId: string) => {
+        exclusions = exclusions.filter((e) => e.giverId !== giverId || e.recipientId !== recipientId);
     };
 
     const toggleAll = () => {
@@ -120,6 +150,78 @@
                     <span class="subtext">
                         {$t("secret-santa.min-participants", { values: { min: data.minParticipants } })}
                     </span>
+                </fieldset>
+
+                <label class="label">
+                    <span>{$t("secret-santa.avoid-previous-draws")}</span>
+                    <input
+                        name="avoidPreviousDraws"
+                        class="input w-32"
+                        max={MAX_AVOID_PREVIOUS_DRAWS}
+                        min="0"
+                        type="number"
+                        value="1"
+                    />
+                    <span class="subtext">{$t("secret-santa.avoid-previous-draws-description")}</span>
+                </label>
+
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="label pb-2">
+                        <span>{$t("secret-santa.exclusions")}</span>
+                    </legend>
+                    <span class="subtext">{$t("secret-santa.exclusions-description")}</span>
+                    <div class="flex flex-wrap items-end gap-2">
+                        <label class="label w-auto grow sm:grow-0">
+                            <span>{$t("secret-santa.exclusion-giver")}</span>
+                            <select class="select" disabled={participants.length < 2} bind:value={exclusionGiver}>
+                                <option value="">—</option>
+                                {#each participants as participant (participant.id)}
+                                    <option value={participant.id}>{participant.name}</option>
+                                {/each}
+                            </select>
+                        </label>
+                        <iconify-icon class="mb-3 hidden sm:block" icon="ion:arrow-forward"></iconify-icon>
+                        <label class="label w-auto grow sm:grow-0">
+                            <span>{$t("secret-santa.exclusion-recipient")}</span>
+                            <select class="select" disabled={participants.length < 2} bind:value={exclusionRecipient}>
+                                <option value="">—</option>
+                                {#each participants as participant (participant.id)}
+                                    {#if participant.id !== exclusionGiver}
+                                        <option value={participant.id}>{participant.name}</option>
+                                    {/if}
+                                {/each}
+                            </select>
+                        </label>
+                        <button
+                            class="preset-tonal-primary btn"
+                            disabled={!canAddExclusion}
+                            onclick={addExclusion}
+                            type="button"
+                        >
+                            <iconify-icon icon="ion:add"></iconify-icon>
+                            <span>{$t("secret-santa.add-exclusion")}</span>
+                        </button>
+                    </div>
+                    {#if activeExclusions.length > 0}
+                        <ul class="flex flex-col gap-1">
+                            {#each activeExclusions as { giverId, recipientId } (`${giverId}:${recipientId}`)}
+                                <li class="flex items-center gap-2">
+                                    <input name="exclusions" type="hidden" value={`${giverId}:${recipientId}`} />
+                                    <span>{memberById.get(giverId)?.name}</span>
+                                    <iconify-icon icon="ion:arrow-forward"></iconify-icon>
+                                    <span>{memberById.get(recipientId)?.name}</span>
+                                    <button
+                                        class="btn-icon btn-icon-sm preset-tonal-error"
+                                        aria-label={$t("secret-santa.remove-exclusion")}
+                                        onclick={() => removeExclusion(giverId, recipientId)}
+                                        type="button"
+                                    >
+                                        <iconify-icon icon="ion:close"></iconify-icon>
+                                    </button>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
                 </fieldset>
 
                 {#if form?.error}

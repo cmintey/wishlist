@@ -1,6 +1,11 @@
 import { formatNumberAsPrice } from "./price-formatter";
 
 /**
+ * Upper limit on how many of a group's earlier draws a new draw can avoid repeating matches from.
+ */
+export const MAX_AVOID_PREVIOUS_DRAWS = 10;
+
+/**
  * Exchange dates are stored as UTC midnight of the chosen calendar day, so they are
  * formatted in UTC to show the same day in every time zone.
  */

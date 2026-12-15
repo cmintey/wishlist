@@ -5,8 +5,9 @@ import { getConfig } from "$lib/server/config";
 import { getFormatter, getLocale } from "$lib/server/i18n";
 import { sendSecretSantaNotification } from "$lib/server/email";
 import { getClosestAvailablePreferredLanguage } from "$lib/i18n";
+import { MAX_AVOID_PREVIOUS_DRAWS } from "$lib/secret-santa";
 import { logger } from "$lib/server/logger";
-import { drawAssignments, MIN_PARTICIPANTS } from "./draw";
+import { drawAssignments, MIN_PARTICIPANTS, NoValidDrawError } from "./draw";
 
 export { MIN_PARTICIPANTS };
 
@@ -41,6 +42,11 @@ const requireDraw = async (drawId: string) => {
     }
 };
 
+export interface Exclusion {
+    giverId: string;
+    recipientId: string;
+}
+
 export interface CreateDrawInput {
     name: string;
     groupId: string;
@@ -48,7 +54,53 @@ export interface CreateDrawInput {
     budgetValue: number | null;
     budgetCurrency: string | null;
     userIds: string[];
+    /** Matches the administrator ruled out for this draw */
+    exclusions: Exclusion[];
+    /** How many of the group's earlier draws to avoid repeating matches from */
+    avoidPreviousDraws: number;
 }
+
+const pairKey = (giverId: string, recipientId: string) => `${giverId}:${recipientId}`;
+
+/**
+ * Matches from the most recent draws of a group, optionally only those created before a date.
+ */
+const getPreviousMatches = async (groupId: string, count: number, createdBefore?: Date): Promise<Exclusion[]> => {
+    if (count <= 0) {
+        return [];
+    }
+    const draws = await client.secretSantaDraw.findMany({
+        where: { groupId, createdAt: createdBefore ? { lt: createdBefore } : undefined },
+        select: {
+            participants: {
+                select: { userId: true, recipientId: true }
+            }
+        },
+        orderBy: { createdAt: "desc" },
+        take: count
+    });
+    return draws.flatMap(({ participants }) =>
+        participants.flatMap(({ userId, recipientId }) => (recipientId ? [{ giverId: userId, recipientId }] : []))
+    );
+};
+
+/**
+ * Draws assignments that avoid the given exclusions, responding with 422 when none is possible.
+ */
+const drawWithExclusions = async (userIds: string[], exclusions: Exclusion[]) => {
+    const excluded = new Set(exclusions.map(({ giverId, recipientId }) => pairKey(giverId, recipientId)));
+    try {
+        return drawAssignments(userIds, cryptoRandomInt, {
+            isExcluded: (giver, recipient) => excluded.has(pairKey(giver, recipient))
+        });
+    } catch (err) {
+        if (err instanceof NoValidDrawError) {
+            const $t = await getFormatter();
+            error(422, $t("errors.secret-santa-no-valid-draw"));
+        }
+        throw err;
+    }
+};
 
 /**
  * Groups in which a draw can be held, with their members. Registry mode groups are excluded
@@ -118,7 +170,22 @@ export const createDraw = async (input: CreateDrawInput) => {
         error(422, $t("errors.secret-santa-participants-not-in-group"));
     }
 
-    const assignments = drawAssignments(userIds, cryptoRandomInt);
+    // Exclusions only matter between participants; duplicates and self-exclusions are dropped
+    const participantIds = new Set(userIds);
+    const exclusions = [
+        ...new Map(
+            input.exclusions
+                .filter(
+                    ({ giverId, recipientId }) =>
+                        giverId !== recipientId && participantIds.has(giverId) && participantIds.has(recipientId)
+                )
+                .map((exclusion) => [pairKey(exclusion.giverId, exclusion.recipientId), exclusion])
+        ).values()
+    ];
+    const avoidPreviousDraws = Math.min(Math.max(input.avoidPreviousDraws, 0), MAX_AVOID_PREVIOUS_DRAWS);
+    const previousMatches = await getPreviousMatches(input.groupId, avoidPreviousDraws);
+
+    const assignments = await drawWithExclusions(userIds, [...exclusions, ...previousMatches]);
 
     return client.secretSantaDraw.create({
         data: {
@@ -127,8 +194,12 @@ export const createDraw = async (input: CreateDrawInput) => {
             exchangeDate: input.exchangeDate,
             budgetValue: input.budgetValue,
             budgetCurrency: input.budgetCurrency,
+            avoidPreviousDraws,
             participants: {
                 create: assignments.map(({ giver, recipient }) => ({ userId: giver, recipientId: recipient }))
+            },
+            exclusions: {
+                create: exclusions
             }
         },
         select: {
@@ -138,24 +209,35 @@ export const createDraw = async (input: CreateDrawInput) => {
 };
 
 /**
- * Draws new matches for the current participants of a draw. Previous results, the record of
+ * Draws new matches for the current participants of a draw, keeping its exclusions and avoiding
+ * matches from the same number of the group's earlier draws. Previous results, the record of
  * who opened them and of notification emails are discarded.
  */
 export const redraw = async (drawId: string) => {
-    await requireDraw(drawId);
-
-    const participants = await client.secretSantaParticipant.findMany({
-        where: { drawId },
-        select: { userId: true }
+    const draw = await client.secretSantaDraw.findUnique({
+        where: { id: drawId },
+        select: {
+            groupId: true,
+            createdAt: true,
+            avoidPreviousDraws: true,
+            participants: { select: { userId: true } },
+            exclusions: { select: { giverId: true, recipientId: true } }
+        }
     });
+    if (!draw) {
+        return drawNotFound();
+    }
+
+    const { participants } = draw;
     if (participants.length < MIN_PARTICIPANTS) {
         const $t = await getFormatter();
         error(422, $t("errors.secret-santa-not-enough-participants", { values: { min: MIN_PARTICIPANTS } }));
     }
 
-    const assignments = drawAssignments(
+    const previousMatches = await getPreviousMatches(draw.groupId, draw.avoidPreviousDraws, draw.createdAt);
+    const assignments = await drawWithExclusions(
         participants.map(({ userId }) => userId),
-        cryptoRandomInt
+        [...draw.exclusions, ...previousMatches]
     );
     await client.$transaction([
         ...assignments.map(({ giver, recipient }) =>
@@ -214,11 +296,24 @@ export const getDrawStatus = async (drawId: string) => {
             budgetCurrency: true,
             createdAt: true,
             drawnAt: true,
+            avoidPreviousDraws: true,
             group: {
                 select: {
                     id: true,
                     name: true
                 }
+            },
+            exclusions: {
+                select: {
+                    id: true,
+                    giver: {
+                        select: { name: true, username: true }
+                    },
+                    recipient: {
+                        select: { name: true, username: true }
+                    }
+                },
+                orderBy: [{ giver: { name: "asc" } }, { recipient: { name: "asc" } }]
             },
             participants: {
                 select: {

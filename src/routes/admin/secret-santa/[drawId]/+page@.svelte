@@ -65,7 +65,9 @@
                         description: $t("secret-santa.emails-partially-sent", { values: { sent, total } })
                     });
                 }
-            } else if (result.type === "failure" || result.type === "error") {
+            } else if (result.type === "error") {
+                toaster.error({ description: result.error?.message ?? $t("general.oops") });
+            } else if (result.type === "failure") {
                 toaster.error({ description: $t("general.oops") });
             }
             await update();
@@ -89,6 +91,10 @@
                 {/if}
                 <dt class="font-bold">{$t("secret-santa.drawn-at")}</dt>
                 <dd>{formatDateTime(draw.drawnAt)}</dd>
+                {#if draw.avoidPreviousDraws > 0}
+                    <dt class="font-bold">{$t("secret-santa.avoid-previous-draws")}</dt>
+                    <dd>{draw.avoidPreviousDraws}</dd>
+                {/if}
             </dl>
         </div>
 
@@ -221,6 +227,21 @@
             </table>
         </div>
     </section>
+
+    {#if draw.exclusions.length > 0}
+        <section class="flex flex-col gap-2">
+            <h2 class="h3">{$t("secret-santa.exclusions")}</h2>
+            <ul class="flex flex-col gap-1">
+                {#each draw.exclusions as exclusion (exclusion.id)}
+                    <li class="flex items-center gap-2">
+                        <span>{exclusion.giver.name}</span>
+                        <iconify-icon icon="ion:arrow-forward"></iconify-icon>
+                        <span>{exclusion.recipient.name}</span>
+                    </li>
+                {/each}
+            </ul>
+        </section>
+    {/if}
 
     <section class="flex flex-col gap-2">
         <SMTPAlert smtpEnable={data.smtpEnabled} />

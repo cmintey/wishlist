@@ -43,7 +43,8 @@ export const actions: Actions = {
             return fail(400, { error: z.prettifyError(result.error) });
         }
 
-        const { name, groupId, exchangeDate, budget, currency, participants } = result.data;
+        const { name, groupId, exchangeDate, budget, currency, participants, exclusions, avoidPreviousDraws } =
+            result.data;
         const budgetCurrency = budget !== undefined && currency ? currency.toUpperCase() : null;
         const draw = await createDraw({
             name,
@@ -52,7 +53,9 @@ export const actions: Actions = {
             budgetValue:
                 budgetCurrency && budget !== undefined ? getMinorUnits(budget, budgetCurrency, getLocale()) : null,
             budgetCurrency,
-            userIds: participants
+            userIds: participants,
+            exclusions,
+            avoidPreviousDraws
         });
 
         redirect(303, `/admin/secret-santa/${draw.id}`);
