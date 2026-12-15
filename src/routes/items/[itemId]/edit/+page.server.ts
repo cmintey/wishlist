@@ -11,7 +11,6 @@ import { getItemInclusions } from "$lib/server/items";
 import { getAvailableLists, getNextDisplayOrderForLists } from "$lib/server/list";
 import { requireLogin } from "$lib/server/auth";
 import { extractFormData, getItemUpdateSchema } from "$lib/server/validations";
-import { canUserAddItemToLists } from "$lib/server/services/item-crud.service";
 import z from "zod";
 import type { List, Prisma } from "$lib/generated/prisma/client";
 import { userCanEditOnSomeList } from "$lib/item-util";
@@ -90,7 +89,18 @@ export const actions: Actions = {
         if (!form.success) {
             return fail(400, { errors: z.flattenError(form.error).fieldErrors });
         }
-        const { url, imageUrl, image, name, price, currency, quantity, note, lists, mostWanted } = form.data;
+        const {
+            url,
+            imageUrl,
+            image,
+            name,
+            price,
+            currency,
+            quantity,
+            note,
+            lists: desiredLists,
+            mostWanted
+        } = form.data;
 
         const item = await client.item.findUniqueOrThrow({
             include: {
@@ -128,12 +138,10 @@ export const actions: Actions = {
             return fail(403, $t("errors.user-is-not-allowed-to-edit-this-item"));
         }
 
-        const newListIds = (lists ?? [])
+        const listOperations = (desiredLists ?? []).filter((l) => l !== undefined);
+        const newListIds = listOperations
             .map(({ id }) => id)
             .filter((listId) => !item.lists.some(({ list }) => list.id === listId));
-        if (!(await canUserAddItemToLists(user.id, item.userId, newListIds))) {
-            return fail(400, { errors: { lists: [$t("errors.not-authorized")] } });
-        }
 
         let newImageFile: string | undefined | null;
         if (image && isValidImage(image)) {

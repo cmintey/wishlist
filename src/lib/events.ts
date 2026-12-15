@@ -14,6 +14,10 @@ interface ItemDeleteEvent {
     lists: { id: string }[];
 }
 
+interface ItemsUpdateEvent {
+    listId: string;
+}
+
 export interface BaseEventHandler<D, T> {
     listId: string;
     getEventId: () => string;
@@ -64,7 +68,7 @@ export class ItemCreateHandler implements BaseEventHandler<FullItem, ItemOnListD
     }
 
     predicate(data: FullItem) {
-        return data.lists.map((l) => l.list.id).includes(this.listId);
+        return data.lists.map((l) => l.list).some(({ id }) => id === this.listId);
     }
 
     static listen(source: EventSource, callback: (data: ItemOnListDTO) => void) {
@@ -91,7 +95,7 @@ export class ItemDeleteHandler implements BaseEventHandler<ItemDeleteEvent, Pick
     }
 
     predicate(data: ItemDeleteEvent) {
-        return data.lists.map((l) => l.id).includes(this.listId);
+        return data.lists.some(({ id }) => id === this.listId);
     }
 
     static listen(source: EventSource, callback: (data: ItemDeleteEvent) => void) {
@@ -102,7 +106,7 @@ export class ItemDeleteHandler implements BaseEventHandler<ItemDeleteEvent, Pick
     }
 }
 
-export class ItemsUpdateHandler implements BaseEventHandler<void, void> {
+export class ItemsUpdateHandler implements BaseEventHandler<ItemsUpdateEvent, void> {
     static event = ItemEvent.ITEMS_UPDATE;
     listId: string;
     constructor(listId: string) {
@@ -113,12 +117,12 @@ export class ItemsUpdateHandler implements BaseEventHandler<void, void> {
         return ItemsUpdateHandler.event;
     }
 
-    handle(_event: void) {
+    handle(_event: ItemsUpdateEvent) {
         return;
     }
 
-    predicate(_data: void) {
-        return true;
+    predicate(data: ItemsUpdateEvent) {
+        return data.listId === this.listId;
     }
 
     static listen(source: EventSource, callback: (_data: void) => void) {

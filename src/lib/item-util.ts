@@ -18,7 +18,7 @@ export function userCanEditOnSomeList(item: ItemWithLists, userId: string | unde
     return false;
 }
 
-export function userCanEdit(item: ItemOnListDTO, userId: string | undefined) {
+export function userCanEdit(item: Pick<ItemOnListDTO, "user" | "createdById" | "list">, userId: string | undefined) {
     if (!userId) return false;
     return (
         itemIsForUser(item, userId) ||

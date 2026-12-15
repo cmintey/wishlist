@@ -7,7 +7,7 @@ import { listItemsUpdateSchema } from "$lib/server/validations";
 import { ItemEvent } from "$lib/events";
 import { requireLoginOrError } from "$lib/server/auth";
 import { logger } from "$lib/server/logger";
-import { getById, getSlimItems, verifyUserCanManageList, type GetItemsOptions } from "$lib/server/list";
+import { canUserManageList, getById, getSlimItems, type GetItemsOptions } from "$lib/server/list";
 import { getConfig } from "$lib/server/config";
 import { getActiveMembership } from "$lib/server/group-membership";
 
@@ -21,7 +21,9 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
         error(404, $t("errors.list-not-found"));
     }
 
-    await verifyUserCanManageList(user.id, list);
+    if (!canUserManageList(user.id, list)) {
+        error(403, $t("errors.not-authorized"));
+    }
 
     const body = (await request.json()) as Record<string, unknown>[];
     const updateData = listItemsUpdateSchema.array().safeParse(body);
@@ -47,7 +49,7 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
             })
         );
 
-        itemEmitter.emit(ItemEvent.ITEMS_UPDATE);
+        itemEmitter.emit(ItemEvent.ITEMS_UPDATE, { listId: list.id });
 
         return new Response(null, { status: 200 });
     } catch (err) {

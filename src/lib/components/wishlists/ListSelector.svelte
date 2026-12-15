@@ -4,9 +4,16 @@
     import { getFormatter } from "$lib/i18n";
     import ItemTypeahead from "./ItemTypeahead.svelte";
 
+    interface ListPermissions {
+        canAdd: boolean;
+        canDelete: boolean;
+        canReorder: boolean;
+    }
+
     interface ListProps extends Pick<List, "id" | "name" | "public"> {
         owner: Pick<User, "name">;
         group: Pick<Group, "name">;
+        permissions: ListPermissions;
     }
 
     interface ExistingListProps extends Pick<List, "id"> {
@@ -18,6 +25,7 @@
             id?: number;
             createdById?: string | undefined;
             lists?: ExistingListProps[];
+            userId?: string;
         };
         currentList: string | undefined;
         userId: string;
@@ -65,11 +73,13 @@
     });
 
     let form = $derived(page.form);
-    let isItemNewOrOwnedByUser = $derived(!item.createdById || item.createdById === userId);
+    let isItemNewOrOwnedByUser = $derived(!item.createdById || item.createdById === userId || item.userId === userId);
 
     let showCount = $state(3);
     let totalCount = $derived(sortedLists.managedLists.length + sortedLists.usersLists.length);
     let remainingCount = $derived(totalCount - showCount);
+
+    $inspect(listsHavingItem);
 
     const isItemAlreadyOnList = (listId: string) => {
         return listsHavingItem[listId] !== undefined;
@@ -96,16 +106,14 @@
     };
 
     const showMore = () => {
-        if (showCount + 3 > totalCount) {
-            showCount = totalCount;
-        } else {
-            showCount = showCount + 3;
-        }
+        showCount += 3;
     };
 
     const selectAll = () => {
         document.getElementsByName("lists").forEach((el) => ((el as HTMLInputElement).checked = true));
     };
+
+    $inspect(form?.errors);
 </script>
 
 {#snippet displayList(list: ListProps, i: number)}
@@ -118,8 +126,8 @@
         <input
             id={list.id}
             name="{name}.id"
-            class="checkbox mt-0.5"
-            disabled={listsHavingItem[list.id] === false}
+            class={["checkbox mt-0.5"]}
+            disabled={isItemExistingOnList && !list.permissions.canDelete && false}
             type="checkbox"
             value={list.id}
             bind:checked
@@ -132,7 +140,7 @@
                 </span>
                 <span class="text-subtle text-xs">{list.group.name}</span>
             </label>
-            {#if checked}
+            {#if checked && list.permissions.canReorder}
                 {let option = $state(getDefaultOption(list.id))}
 
                 <div class="flex flex-col gap-2 md:flex-row">
@@ -153,6 +161,9 @@
                     {/if}
                 </div>
             {/if}
+            {#if form?.errors?.list?.[list.id]}
+                <p class="text-invalid">{form.errors.list[list.id]}</p>
+            {/if}
         </div>
     </div>
 {/snippet}
@@ -160,7 +171,7 @@
 <fieldset class="col-span-full flex flex-col space-y-2" aria-labelledby="lists-label">
     <div class="flex items-end justify-between">
         <legend id="lists-label">{$t("wishes.lists")}</legend>
-        <span class="subtext">Showing {showCount}/{totalCount}</span>
+        <span class="subtext">Showing {showCount > totalCount ? totalCount : showCount}/{totalCount}</span>
         {#if isItemNewOrOwnedByUser}
             <button class="preset-tonal-primary border-primary-500 btn btn-sm border" onclick={selectAll} type="button">
                 {$t("general.select-all")}

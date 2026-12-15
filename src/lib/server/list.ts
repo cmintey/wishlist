@@ -8,6 +8,9 @@ import { getConfig } from "./config";
 import { itemSorter } from "$lib/comparators";
 import { error } from "@sveltejs/kit";
 import { getFormatter } from "./i18n";
+import { ItemEvent } from "$lib/events";
+import { itemEmitter } from "./events/emitters";
+import type { ListOperation } from "./validations";
 
 export interface GetItemsOptions {
     filter: string | null;
@@ -309,6 +312,11 @@ const availableListSelection: Prisma.ListFindManyArgs["select"] = {
             id: true,
             name: true
         }
+    },
+    managers: {
+        select: {
+            userId: true
+        }
     }
 };
 
@@ -337,8 +345,22 @@ export const getAvailableLists = async (ownerId: string, loggedInUserId: string)
             }
         });
         return {
-            usersLists,
-            managedLists
+            usersLists: usersLists.map((l) => ({
+                ...l,
+                permissions: {
+                    canAdd: true,
+                    canDelete: true,
+                    canReorder: true
+                }
+            })),
+            managedLists: managedLists.map((l) => ({
+                ...l,
+                permissions: {
+                    canAdd: true,
+                    canDelete: true,
+                    canReorder: true
+                }
+            }))
         };
     }
 
@@ -409,7 +431,14 @@ export const getAvailableLists = async (ownerId: string, loggedInUserId: string)
     }
 
     return {
-        usersLists: listsAvailable,
+        usersLists: listsAvailable.map((l) => ({
+            ...l,
+            permissions: {
+                canAdd: true,
+                canDelete: l.managers.some(({ userId }) => userId === loggedInUserId),
+                canReorder: l.managers.some(({ userId }) => userId === loggedInUserId)
+            }
+        })),
         managedLists: []
     };
 };
@@ -448,6 +477,38 @@ export const getNextDisplayOrderForLists = async (listIds: string[], mostWanted 
     }
 };
 
+export const getItemDisplayOrder = async (listId: string, itemId: number, fallbackOrder: number = 0) => {
+    const beforeItem = await client.listItem.findUnique({
+        select: {
+            displayOrder: true
+        },
+        where: {
+            listId_itemId: {
+                listId,
+                itemId
+            }
+        }
+    });
+    return beforeItem ? beforeItem.displayOrder : fallbackOrder;
+};
+
+export const incrementDisplayOrder = async (listId: string, displayOrder: number) => {
+    await client.listItem.updateMany({
+        data: {
+            displayOrder: {
+                increment: 1
+            }
+        },
+        where: {
+            listId: listId,
+            displayOrder: {
+                gte: displayOrder
+            }
+        }
+    });
+    itemEmitter.emit(ItemEvent.ITEMS_UPDATE, { listId });
+};
+
 type ListForManageCheck = {
     owner: {
         id: string;
@@ -456,11 +517,10 @@ type ListForManageCheck = {
         userId: string;
     }[];
 };
-export const verifyUserCanManageList = async (userId: string, list: ListForManageCheck) => {
-    const $t = await getFormatter();
-
+export const canUserManageList = (userId: string, list: ListForManageCheck) => {
     const managerIds = new Set(list.managers.map(({ userId }) => userId));
     if (list.owner.id !== userId && !managerIds.has(userId)) {
-        error(403, $t("errors.not-authorized"));
+        return false;
     }
+    return true;
 };

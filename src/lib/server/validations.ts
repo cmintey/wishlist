@@ -129,6 +129,20 @@ export const listItemClaimUpdateSchema = z.object({
     quantity: z.number().optional()
 });
 
+const listOperationSchema = z.discriminatedUnion("addTo", [
+    z.object({
+        id: z.string(),
+        addTo: z.enum(["none", "top", "bottom"]).or(z.undefined())
+    }),
+    z.object({
+        id: z.string(),
+        addTo: z.literal("before"),
+        item: z.coerce.number()
+    })
+]);
+
+export type ListOperation = z.infer<typeof listOperationSchema>;
+
 export const getItemCreateSchema = async () => {
     const $t = await getFormatter();
     return z.object({
@@ -145,18 +159,8 @@ export const getItemCreateSchema = async () => {
         image: z.instanceof(File).optional(),
         mostWanted: z.coerce.boolean().default(false),
         note: z.string().nullish().default(null),
-        lists: z
-            .discriminatedUnion("addTo", [
-                z.object({
-                    id: z.string(),
-                    addTo: z.enum(["none", "top", "bottom"])
-                }),
-                z.object({
-                    id: z.string(),
-                    addTo: z.literal("before"),
-                    item: z.coerce.number()
-                })
-            ])
+        lists: listOperationSchema
+            .or(z.undefined())
             .array()
             .min(1, $t("errors.an-item-must-be-added-to-at-least-one-list"))
     });
