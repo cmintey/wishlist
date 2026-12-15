@@ -79,8 +79,11 @@
             <div class="contents" data-testid="item-count">
                 <div class="grid grid-cols-[1.5rem_auto_1fr] items-center gap-2 text-sm md:text-base">
                     {#if hideCount}
-                        <iconify-icon class="justify-self-center" icon="ion:gift"></iconify-icon>
-                        <span>{$t("wishes.items-requested", { values: { itemCount: list.itemCount } })}</span>
+                        <!-- The list form preview has no item count, so don't render one -->
+                        {#if list.itemCount !== undefined}
+                            <iconify-icon class="justify-self-center" icon="ion:gift"></iconify-icon>
+                            <span>{$t("wishes.items-requested", { values: { itemCount: list.itemCount } })}</span>
+                        {/if}
                     {:else}
                         <Progress class="relative w-fit justify-self-center" value={claimedPercent}>
                             <div class="absolute inset-0 flex items-center justify-center">

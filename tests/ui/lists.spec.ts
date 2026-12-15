@@ -39,6 +39,17 @@ test("create list with name", async ({ page, userData }) => {
     await newList.assertOwner(userData.name);
 });
 
+test("list form preview does not show an invalid item count", async ({ page }) => {
+    const listsPage = new ListsPage(page);
+    await listsPage.goto();
+
+    const createListPage = await listsPage.create();
+    await createListPage.at();
+
+    await expect(page.getByTestId("item-count")).toBeAttached();
+    await expect(page.getByTestId("item-count")).not.toContainText("NaN");
+});
+
 test("change list name", async ({ page }) => {
     const listsPage = new ListsPage(page);
     await listsPage.goto();
