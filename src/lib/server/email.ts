@@ -7,7 +7,7 @@ import { env } from "$env/dynamic/private";
 import { getFormatter } from "$lib/server/i18n";
 import { logger } from "$lib/server/logger";
 
-type InviteTemplateData = {
+interface BaseTemplateData {
     url: string;
     baseUrl: string;
     wishlistLogoText: string;
@@ -15,18 +15,22 @@ type InviteTemplateData = {
     titleText: string;
     bodyText: string;
     buttonText: string;
+}
+
+interface InviteTemplateData extends BaseTemplateData {
     footerText: string;
-};
+}
 
-type PasswordResetTemplateData = Omit<InviteTemplateData, "footerText">;
+type PasswordResetTemplateData = BaseTemplateData;
 
-type ClaimConfirmationTemplateData = InviteTemplateData & {
+interface ClaimConfirmationTemplateData extends BaseTemplateData {
     itemName: string;
     itemImageUrl?: string;
     listName: string;
     listUrl: string;
     listLinkText: string;
-};
+    footerText: string;
+}
 
 type ClaimConfirmationOptions = {
     manageUrl: string;
@@ -38,8 +42,6 @@ type ClaimConfirmationOptions = {
 
 type EmailTemplateData = InviteTemplateData | PasswordResetTemplateData | ClaimConfirmationTemplateData;
 
-// Compiled on first use and cached. Loading these at module load would race
-// with the first email sent after startup, which fails if it wins.
 const templateCache = new Map<string, HandlebarsTemplateDelegate<EmailTemplateData>>();
 
 const getTemplate = async <T extends EmailTemplateData>(
@@ -111,7 +113,10 @@ const sendEmail = async (options: Mail.Options) => {
 export const sendSignupLink = async (to: string, inviteUrl: string) => {
     const $t = await getFormatter();
     const inviteTempl = await getTemplate<InviteTemplateData>("invite");
-    if (!inviteTempl) return templateMissing("invite");
+    if (!inviteTempl) {
+        return templateMissing("invite");
+    }
+
     const html = inviteTempl({
         url: inviteUrl,
         baseUrl: env.ORIGIN || "http://localhost:5173",
@@ -122,6 +127,7 @@ export const sendSignupLink = async (to: string, inviteUrl: string) => {
         buttonText: $t("email.invite-button"),
         footerText: $t("email.invite-footer")
     });
+
     return await sendEmail({
         to,
         subject: $t("email.invite-subject"),
@@ -133,7 +139,10 @@ export const sendSignupLink = async (to: string, inviteUrl: string) => {
 export const sendPasswordReset = async (to: string, resetUrl: string) => {
     const $t = await getFormatter();
     const passResetTempl = await getTemplate<PasswordResetTemplateData>("password-reset");
-    if (!passResetTempl) return templateMissing("password-reset");
+    if (!passResetTempl) {
+        return templateMissing("password-reset");
+    }
+
     const html = passResetTempl({
         url: resetUrl,
         baseUrl: env.ORIGIN || "http://localhost:5173",
@@ -143,6 +152,7 @@ export const sendPasswordReset = async (to: string, resetUrl: string) => {
         bodyText: $t("email.pw-reset-body"),
         buttonText: $t("email.pw-reset-title")
     });
+
     return await sendEmail({
         to,
         subject: "Wishlist | " + $t("email.pw-reset-title"),
@@ -155,7 +165,10 @@ export const sendClaimConfirmation = async (to: string, options: ClaimConfirmati
     const { manageUrl, listUrl, listName, itemName, itemImageUrl } = options;
     const $t = await getFormatter();
     const claimConfirmationTempl = await getTemplate<ClaimConfirmationTemplateData>("claim-confirmation");
-    if (!claimConfirmationTempl) return templateMissing("claim-confirmation");
+    if (!claimConfirmationTempl) {
+        return templateMissing("claim-confirmation");
+    }
+
     const html = claimConfirmationTempl({
         url: manageUrl,
         baseUrl: env.ORIGIN || "http://localhost:5173",
@@ -171,6 +184,7 @@ export const sendClaimConfirmation = async (to: string, options: ClaimConfirmati
         buttonText: $t("email.claim-button"),
         footerText: $t("email.claim-footer")
     });
+
     return await sendEmail({
         to,
         subject: $t("email.claim-subject"),

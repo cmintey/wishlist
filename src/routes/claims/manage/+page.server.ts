@@ -27,7 +27,19 @@ export const load: PageServerLoad = async ({ url, setHeaders }) => {
                     claims: { ...itemInclusions.claims, where: publicClaimByToken(token) }
                 }
             },
-            list: { select: { id: true, name: true, groupId: true, public: true } }
+            list: {
+                select: {
+                    id: true,
+                    name: true,
+                    owner: {
+                        select: {
+                            name: true
+                        }
+                    },
+                    groupId: true,
+                    public: true
+                }
+            }
         },
         where: publicClaimByToken(token)
     });
@@ -41,7 +53,7 @@ export const load: PageServerLoad = async ({ url, setHeaders }) => {
         claimId: claim.id,
         quantity: claim.quantity,
         item: toItemOnListDTO(claim.item, claim.list.id),
-        listName: claim.list.name ?? $t("wishes.a-wishlist"),
+        listName: claim.list.name ?? $t("wishes.wishes-for", { values: { listOwner: claim.list.owner.name } }),
         listPublic: claim.list.public,
         groupId: claim.list.groupId,
         requireClaimEmail: config.claims.requireEmail

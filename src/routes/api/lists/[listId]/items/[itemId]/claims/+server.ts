@@ -44,7 +44,12 @@ export const PUT: RequestHandler = async ({ locals, request, params, url }) => {
             groupId: true,
             allowSelfClaims: true,
             notForMe: true,
-            ownerId: true
+            owner: {
+                select: {
+                    id: true,
+                    name: true
+                }
+            }
         },
         where: {
             id: params.listId
@@ -67,7 +72,7 @@ export const PUT: RequestHandler = async ({ locals, request, params, url }) => {
     }
 
     const isSelfClaimable = list.allowSelfClaims || list.notForMe;
-    if (updateData.data.claimedById === list.ownerId && !isSelfClaimable) {
+    if (updateData.data.claimedById === list.owner.id && !isSelfClaimable) {
         error(400, $t("errors.this-list-does-not-allow-self-claimed-items"));
     }
 
@@ -185,7 +190,7 @@ export const PUT: RequestHandler = async ({ locals, request, params, url }) => {
                 const { success, message } = await sendClaimConfirmation(publicClaimerEmail, {
                     manageUrl: manageUrl.href,
                     listUrl: listUrl.href,
-                    listName: list.name ?? $t("wishes.a-wishlist"),
+                    listName: list.name ?? $t("wishes.wishes-for", { values: { listOwner: list.owner.name } }),
                     itemName: item.name,
                     itemImageUrl: itemImageUrl ? new URL(itemImageUrl, url).href : undefined
                 });

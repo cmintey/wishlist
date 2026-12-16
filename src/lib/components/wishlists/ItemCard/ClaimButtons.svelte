@@ -20,7 +20,7 @@
         | "requireClaimEmail"
         | "isSelfClaimable"
     > {
-        isClaimableOrClaimed: (ans: boolean) => void;
+        isClaimableOrClaimed?: (ans: boolean) => void;
         onPublicUnclaim?: VoidFunction;
     }
 
@@ -50,7 +50,9 @@
         user ? undefined : item.claims.find((claim) => claim.publicClaimedBy && $publicClaimTokens[claim.claimId])
     );
 
-    $effect(() => isClaimableOrClaimed(item.isClaimable || (userClaim && isClaimOnList) || !!ownPublicClaim || false));
+    $effect(() =>
+        isClaimableOrClaimed?.(item.isClaimable || (userClaim && isClaimOnList) || !!ownPublicClaim || false)
+    );
 
     const handlePublicUnclaim = async () => {
         const token = ownPublicClaim && $publicClaimTokens[ownPublicClaim.claimId];

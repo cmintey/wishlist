@@ -51,7 +51,9 @@
     let name: string | undefined = $state();
     let quantity = $derived(claim?.quantity || 1);
     let error: string | undefined = $state();
+    let saving: boolean = $state(false);
 
+    // Only open the model if information is required or otherwise specified
     async function handleTrigger(e: MouseEvent) {
         e.stopPropagation();
         if (!userId || alwaysShow) {
@@ -81,6 +83,7 @@
             return;
         }
 
+        saving = true;
         if (userId) {
             if (claim) {
                 handleUpdateClaim(claim.claimId);
@@ -148,11 +151,13 @@
     function errorAndToast(message?: string) {
         onFailure?.();
         toaster.error({ description: message || $t("general.oops") });
+        saving = false;
     }
 
     function closeAndToast(description: string) {
         // wait for transition to finish before triggering toast
         setTimeout(() => toaster.info({ description }), open ? 275 : 0);
+        saving = false;
         open = false;
 
         onSuccess?.();
@@ -236,7 +241,7 @@
     {/if}
 
     {#snippet actions({ neutralStyle, negativeStyle, positiveStyle })}
-        <Dialog.CloseTrigger class={neutralStyle} type="button">
+        <Dialog.CloseTrigger class={neutralStyle} disabled={saving} type="button">
             {$t("general.cancel")}
         </Dialog.CloseTrigger>
 
@@ -246,8 +251,11 @@
                     {$t("wishes.unclaim")}
                 </button>
             {/if}
-            <button class={positiveStyle} onclick={onFormSubmit} type="button">
-                {$t("wishes.claim")}
+            <button class={positiveStyle} disabled={saving} onclick={onFormSubmit} type="button">
+                {#if saving}
+                    <span class="loading loading-spinner loading-xs"></span>
+                {/if}
+                <span>{$t("wishes.claim")}</span>
             </button>
         </div>
     {/snippet}
