@@ -10,9 +10,13 @@ import { ItemEvent } from "$lib/events";
 import { logger } from "$lib/server/logger";
 import z from "zod";
 import { getActiveMembership } from "$lib/server/group-membership";
+import { getConfig } from "$lib/server/config";
+import { sendClaimConfirmation } from "$lib/server/email";
+import generateToken, { hashToken } from "$lib/server/token";
+import { getItemImageUrl } from "$lib/image-url";
 
 // Claim an item on a list
-export const PUT: RequestHandler = async ({ locals, request, params }) => {
+export const PUT: RequestHandler = async ({ locals, request, params, url }) => {
     const $t = await getFormatter();
 
     const itemId = parseInt(params.itemId);
@@ -26,18 +30,26 @@ export const PUT: RequestHandler = async ({ locals, request, params }) => {
     if (updateData.error) {
         error(422, JSON.stringify(z.flattenError(updateData.error).fieldErrors));
     }
-    if (!updateData.data.claimedById && !updateData.data.publicClaimedById) {
+    const isRegisteredClaim = Boolean(updateData.data.claimedById);
+    const isPublicClaim = Boolean(updateData.data.publicClaimedById);
+    if (isRegisteredClaim === isPublicClaim) {
         error(400, $t("errors.claimed-by-user-must-be-specified"));
     }
 
     const list = await client.list.findUnique({
         select: {
             id: true,
+            name: true,
             public: true,
             groupId: true,
             allowSelfClaims: true,
             notForMe: true,
-            ownerId: true
+            owner: {
+                select: {
+                    id: true,
+                    name: true
+                }
+            }
         },
         where: {
             id: params.listId
@@ -60,13 +72,15 @@ export const PUT: RequestHandler = async ({ locals, request, params }) => {
     }
 
     const isSelfClaimable = list.allowSelfClaims || list.notForMe;
-    if (updateData.data.claimedById === list.ownerId && !isSelfClaimable) {
+    if (updateData.data.claimedById === list.owner.id && !isSelfClaimable) {
         error(400, $t("errors.this-list-does-not-allow-self-claimed-items"));
     }
 
     const item = await client.item.findUnique({
         select: {
             id: true,
+            name: true,
+            imageUrl: true,
             quantity: true,
             claims: {
                 select: {
@@ -105,6 +119,20 @@ export const PUT: RequestHandler = async ({ locals, request, params }) => {
         );
     }
 
+    // Public claimers have no account, so a token is their only way back to the
+    // claim: it is returned to the browser that made the claim and, when they
+    // gave an email address, sent to them as a link
+    const publicClaimerEmail = updateData.data.publicClaimedById
+        ? (
+              await client.systemUser.findUnique({
+                  select: { username: true },
+                  where: { id: updateData.data.publicClaimedById }
+              })
+          )?.username
+        : null;
+    const claimToken = updateData.data.publicClaimedById ? await generateToken() : undefined;
+
+    let claimId: string;
     try {
         const data: Prisma.ItemClaimCreateInput = {
             item: {
@@ -133,7 +161,11 @@ export const PUT: RequestHandler = async ({ locals, request, params }) => {
             };
         }
 
-        await client.itemClaim.create({ data });
+        if (claimToken) {
+            data.hashedToken = hashToken(claimToken);
+        }
+
+        ({ id: claimId } = await client.itemClaim.create({ data, select: { id: true } }));
         const updatedItem = await client.item.findUnique({
             where: {
                 id: item.id
@@ -141,10 +173,41 @@ export const PUT: RequestHandler = async ({ locals, request, params }) => {
             include: getItemInclusions()
         });
         if (updatedItem) itemEmitter.emit(ItemEvent.ITEM_UPDATE, updatedItem);
-
-        return new Response(null, { status: 200 });
     } catch (err) {
         logger.error({ err }, "Error claiming item");
         error(422, $t("general.oops"));
     }
+
+    // The claim is already saved at this point, so a failure to send the
+    // confirmation must not fail the request
+    if (claimToken && publicClaimerEmail) {
+        try {
+            const config = await getConfig(list.groupId);
+            if (config.smtp.enable) {
+                const itemImageUrl = getItemImageUrl(item.imageUrl);
+                const manageUrl = new URL(`/claims/manage?token=${claimToken}`, url);
+                const listUrl = new URL(`/lists/${list.id}`, url);
+                const { success, message } = await sendClaimConfirmation(publicClaimerEmail, {
+                    manageUrl: manageUrl.href,
+                    listUrl: listUrl.href,
+                    listName: list.name ?? $t("wishes.wishes-for", { values: { listOwner: list.owner.name } }),
+                    itemName: item.name,
+                    itemImageUrl: itemImageUrl ? new URL(itemImageUrl, url).href : undefined
+                });
+                if (!success) {
+                    logger.error({ message }, "Unable to send claim confirmation email");
+                }
+            }
+        } catch (err) {
+            logger.error({ err }, "Unable to send claim confirmation email");
+        }
+    }
+
+    if (claimToken) {
+        return new Response(JSON.stringify({ claimId, token: claimToken }), {
+            status: 200,
+            headers: { "content-type": "application/json" }
+        });
+    }
+    return new Response(null, { status: 200 });
 };

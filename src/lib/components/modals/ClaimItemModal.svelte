@@ -3,6 +3,7 @@
     import type { ItemOnListDTO } from "$lib/dtos/item-dto";
     import { ListItemAPI } from "$lib/api/lists";
     import { ClaimAPI } from "$lib/api/claims";
+    import { rememberPublicClaim } from "$lib/publicClaimer";
     import { getFormatter } from "$lib/i18n";
     import { toaster } from "../toaster";
     import BaseModal, { type BaseModalProps } from "./BaseModal.svelte";
@@ -50,7 +51,9 @@
     let name: string | undefined = $state();
     let quantity = $derived(claim?.quantity || 1);
     let error: string | undefined = $state();
+    let saving: boolean = $state(false);
 
+    // Only open the model if information is required or otherwise specified
     async function handleTrigger(e: MouseEvent) {
         e.stopPropagation();
         if (!userId || alwaysShow) {
@@ -80,6 +83,7 @@
             return;
         }
 
+        saving = true;
         if (userId) {
             if (claim) {
                 handleUpdateClaim(claim.claimId);
@@ -134,6 +138,9 @@
         const resp = await listItemAPI.claimPublic(publicUserId, quantity);
 
         if (resp.ok) {
+            // Lets this browser still recognise the claim as its own on the list
+            const { claimId, token } = await resp.json().catch(() => ({}));
+            if (claimId && token) rememberPublicClaim(claimId, token);
             closeAndToast($t("wishes.claimed-item", { values: { claimed: true } }));
         } else {
             const respData = await resp.json();
@@ -144,11 +151,13 @@
     function errorAndToast(message?: string) {
         onFailure?.();
         toaster.error({ description: message || $t("general.oops") });
+        saving = false;
     }
 
     function closeAndToast(description: string) {
         // wait for transition to finish before triggering toast
         setTimeout(() => toaster.info({ description }), open ? 275 : 0);
+        saving = false;
         open = false;
 
         onSuccess?.();
@@ -232,7 +241,7 @@
     {/if}
 
     {#snippet actions({ neutralStyle, negativeStyle, positiveStyle })}
-        <Dialog.CloseTrigger class={neutralStyle} type="button">
+        <Dialog.CloseTrigger class={neutralStyle} disabled={saving} type="button">
             {$t("general.cancel")}
         </Dialog.CloseTrigger>
 
@@ -242,8 +251,11 @@
                     {$t("wishes.unclaim")}
                 </button>
             {/if}
-            <button class={positiveStyle} onclick={onFormSubmit} type="button">
-                {$t("wishes.claim")}
+            <button class={positiveStyle} disabled={saving} onclick={onFormSubmit} type="button">
+                {#if saving}
+                    <span class="loading loading-spinner loading-xs"></span>
+                {/if}
+                <span>{$t("wishes.claim")}</span>
             </button>
         </div>
     {/snippet}
