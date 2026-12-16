@@ -123,6 +123,31 @@ export const sendPasswordReset = async (to: string, resetUrl: string) => {
     });
 };
 
+/**
+ * Tells a participant that their Secret Santa match is ready. The email only links to the
+ * app and never contains the match itself, so opening it can be tracked.
+ */
+export const sendSecretSantaNotification = async (to: string, drawName: string, url: string, locale: string) => {
+    const $t = await getFormatter(locale);
+    const values = { drawName };
+    const html = inviteTempl({
+        url,
+        baseUrl: env.ORIGIN || "http://localhost:5173",
+        wishlistLogoText: $t("a11y.wishlist-logo"),
+        previewText: $t("email.secret-santa-title", { values }),
+        titleText: $t("email.secret-santa-title", { values }),
+        bodyText: $t("email.secret-santa-body", { values }),
+        buttonText: $t("email.secret-santa-button"),
+        footerText: $t("email.secret-santa-footer")
+    });
+    return await sendEmail({
+        to,
+        subject: $t("email.secret-santa-subject", { values }),
+        html,
+        text: $t("email.secret-santa-fallback-text", { values: { ...values, url } })
+    });
+};
+
 export const sendTest = async (to: string) => {
     const $t = await getFormatter();
     return await sendEmail({

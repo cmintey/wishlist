@@ -8,6 +8,7 @@
     import empty from "$lib/assets/no_wishes.svg";
     import { getFormatter } from "$lib/i18n";
     import { resolve } from "$app/paths";
+    import SecretSantaCard from "$lib/components/secret-santa/SecretSantaCard.svelte";
 
     type ListData = PageData["otherLists"][0];
 
@@ -36,7 +37,15 @@
     </button>
 </div>
 
-{#if data.myLists.length + data.otherLists.length === 0}
+{#if data.secretSanta.length > 0}
+    <div class="flex flex-col gap-4 pb-4">
+        {#each data.secretSanta as participation (participation.draw.id)}
+            <SecretSantaCard {participation} showLabel />
+        {/each}
+    </div>
+{/if}
+
+{#if data.myLists.length + data.otherLists.length === 0 && data.secretSanta.length === 0}
     <div class="flex flex-col items-center justify-center space-y-4 pt-4">
         <img class="w-3/4 md:w-1/3" alt={$t("a11y.two-people-looking-in-an-empty-box")} src={empty} />
         <p class="text-2xl">{$t("wishes.no-lists-yet")}</p>

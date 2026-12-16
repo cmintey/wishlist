@@ -3,6 +3,7 @@ import { init, meterLabel } from "$lib/zxcvbn";
 import { getConfig } from "./config";
 import { getFormatter } from "./i18n";
 import { getLocale } from "$lib/server/i18n";
+import { MAX_AVOID_PREVIOUS_DRAWS } from "$lib/secret-santa";
 
 export const loadLocale = async (locale_: string) => {
     try {
@@ -77,6 +78,7 @@ export const settingSchema = z.object({
     defaultGroup: z.string().optional(),
     enableDefaultListCreation: z.coerce.boolean().default(false),
     allowPublicLists: z.coerce.boolean().default(false),
+    enableSecretSanta: z.coerce.boolean().default(false),
     enableOIDC: z.coerce.boolean().default(false),
     oidcDiscoveryUrl: z.string().optional(),
     oidcClientId: z.string().optional(),
@@ -186,3 +188,35 @@ export const createPublicUserSchema = z.object({
     username: z.email().optional(),
     name: z.string().min(1).optional()
 });
+
+export const getSecretSantaDrawSchema = async () => {
+    const $t = await getFormatter();
+    return z.object({
+        name: z.string().trim().min(1, $t("errors.name-must-not-be-blank")).max(200),
+        groupId: z.string().min(1),
+        // Meant for extractFormData, which leaves out empty fields and gives repeated fields as arrays
+        exchangeDate: z.iso.date().optional(),
+        budget: z.coerce.number().nonnegative().optional(),
+        currency: z.string().trim().length(3).optional(),
+        participants: z
+            .union([z.string(), z.string().array()])
+            .default([])
+            .transform((v) => (typeof v === "string" ? [v] : v)),
+        // Each exclusion is sent as "giverId:recipientId"
+        exclusions: z
+            .union([z.string(), z.string().array()])
+            .default([])
+            .transform((v) => (typeof v === "string" ? [v] : v))
+            .pipe(
+                z
+                    .string()
+                    .regex(/^[^:]+:[^:]+$/)
+                    .transform((v) => {
+                        const [giverId, recipientId] = v.split(":");
+                        return { giverId, recipientId };
+                    })
+                    .array()
+            ),
+        avoidPreviousDraws: z.coerce.number().int().min(0).max(MAX_AVOID_PREVIOUS_DRAWS).default(0)
+    });
+};

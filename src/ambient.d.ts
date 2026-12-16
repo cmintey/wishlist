@@ -116,6 +116,9 @@ type Config = {
     defaultGroup?: string | null;
     enableDefaultListCreation: boolean;
     allowPublicLists: boolean;
+    secretSanta: {
+        enable: boolean;
+    };
     oidc: OIDCConfig;
 };
 

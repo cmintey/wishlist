@@ -19,6 +19,7 @@ Wishlist is a self-hosted wishlist application that you can share with your frie
 - [x] Multiple groups
 - [x] Registry Mode (single list)
 - [x] OAuth Authentication
+- [x] [Secret Santa](#secret-santa) draws
 
 <p float="left">
     <img src="./assets/homepage-desktop.png" width="74%" />
@@ -129,6 +130,12 @@ In this mode, the suggested item will be automatically approved and added to the
 #### ▶ Suprise Me
 
 In this mode, the suggested item is automatically approved and added to the wishlist. **However**, the item only shows for everyone except for the suggestee. The suggestee cannot see and therefore cannot edit or delete the item once it has been added.
+
+### Secret Santa
+
+Secret Santa is disabled by default. Once an admin enables it in the general settings, a "Secret Santa" tab appears in the admin panel. There, an admin creates a draw for a group: a name, an optional gift exchange date and budget, and at least three members of the group as participants. Names are drawn so that nobody draws themselves and everyone gives and receives exactly one gift.
+
+Until the gift exchange date has passed, a participant's home page shows their draw instead of everybody's lists, together with their own lists; other people's lists stay available through the user filter. Participants can also find their draws in the menu under their profile picture. From either place they reveal who they drew and open that person's wishlists. Admins only see who has opened their result. The full results can be revealed from the draw's extra options; every reveal is recorded for admins. With [SMTP](#smtp) configured, admins can email participants a link to their result. Drawing again replaces all matches, and draws are not available in groups in [Registry Mode](#registry-mode).
 
 ### SMTP
 

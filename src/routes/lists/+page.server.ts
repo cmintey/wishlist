@@ -5,6 +5,7 @@ import { getActiveMembership } from "$lib/server/group-membership";
 import { getConfig } from "$lib/server/config";
 import { decodeMultiValueFilter } from "$lib/server/sort-filter-util";
 import { requireLogin } from "$lib/server/auth";
+import { getParticipations } from "$lib/server/secret-santa";
 
 export const load = (async ({ url }) => {
     const user = requireLogin();
@@ -33,11 +34,19 @@ export const load = (async ({ url }) => {
                     name: user.name,
                     picture: user.picture || null
                 }
-            ]
+            ],
+            secretSanta: []
         };
     }
 
     const userIdFilter = decodeMultiValueFilter(url.searchParams.get("users"));
+
+    // While the user takes part in an active Secret Santa draw, the unfiltered home page shows
+    // their match instead of everybody's lists. Filtering by user still shows lists as usual.
+    const secretSantaQuery =
+        userIdFilter.length === 0 && config.secretSanta.enable
+            ? getParticipations(user.id, { activeInGroupId: activeMembership.groupId })
+            : Promise.resolve([]);
 
     const userListsQuery = client.list.findMany({
         where: {
@@ -141,7 +150,8 @@ export const load = (async ({ url }) => {
         }
     });
 
-    const [myLists, otherLists] = await Promise.all([userListsQuery, otherListsQuery]);
+    const [myLists, otherLists, secretSanta] = await Promise.all([userListsQuery, otherListsQuery, secretSantaQuery]);
+    const showOtherLists = secretSanta.length === 0;
 
     const users = [
         {
@@ -174,7 +184,7 @@ export const load = (async ({ url }) => {
                     unapprovedCount: list._count.items
                 };
             }),
-        otherLists: otherLists
+        otherLists: (showOtherLists ? otherLists : [])
             .filter((list) => userIdFilter.length === 0 || userIdFilter.includes(list.owner.id))
             .map((list) => {
                 const claimedCount = list.items
@@ -200,6 +210,7 @@ export const load = (async ({ url }) => {
                     items
                 };
             }),
-        users
+        users,
+        secretSanta
     };
 }) satisfies PageServerLoad;

@@ -27,6 +27,7 @@ enum ConfigKey {
     DEFAULT_GROUP = "defaultGroup",
     ENABLE_DEFAULT_LIST_CREATION = "enableDefaultListCreation",
     ALLOW_PUBLIC_LISTS = "allowPublicLists",
+    SECRET_SANTA_ENABLE = "secretSanta.enable",
     OIDC_ENABLE = "oidc.enable",
     OIDC_DISCOVERY_URL = "oidc.discoveryUrl",
     OIDC_CLIENT_ID = "oidc.clientId",
@@ -100,6 +101,7 @@ const transformers: Record<ConfigKey, Transformer<unknown>> = {
     defaultGroup: stringTransformer,
     enableDefaultListCreation: booleanTransformer,
     allowPublicLists: booleanTransformer,
+    "secretSanta.enable": booleanTransformer,
     "oidc.enable": booleanTransformer,
     "oidc.clientId": stringTransformer,
     "oidc.clientSecret": maskableStringTransformer,
@@ -140,6 +142,9 @@ const getDefaultConfig = (): Config => ({
     },
     enableDefaultListCreation: true,
     allowPublicLists: false,
+    secretSanta: {
+        enable: false
+    },
     oidc: {
         enable: false
     }

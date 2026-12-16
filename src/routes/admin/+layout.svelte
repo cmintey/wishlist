@@ -5,16 +5,21 @@
     import { getFormatter } from "$lib/i18n";
     import { resolve } from "$app/paths";
 
-    const { children }: LayoutProps = $props();
+    const { children, data }: LayoutProps = $props();
     const t = getFormatter();
 
-    const tabs = {
-        users: { href: resolve("/admin/users"), label: $t("admin.users") },
-        groups: { href: resolve("/admin/groups"), label: $t("admin.groups") },
-        settings: { href: resolve("/admin/settings"), label: $t("admin.settings") },
-        actions: { href: resolve("/admin/actions"), label: $t("admin.actions") },
-        about: { href: resolve("/admin/about"), label: $t("admin.about") }
-    };
+    const tabs = $derived({
+        users: { href: resolve("/admin/users"), label: $t("admin.users"), visible: true },
+        groups: { href: resolve("/admin/groups"), label: $t("admin.groups"), visible: true },
+        settings: { href: resolve("/admin/settings"), label: $t("admin.settings"), visible: true },
+        actions: { href: resolve("/admin/actions"), label: $t("admin.actions"), visible: true },
+        "secret-santa": {
+            href: resolve("/admin/secret-santa"),
+            label: $t("secret-santa.secret-santa"),
+            visible: data.secretSantaEnabled
+        },
+        about: { href: resolve("/admin/about"), label: $t("admin.about"), visible: true }
+    });
 
     type TabOption = keyof typeof tabs;
 
@@ -33,7 +38,7 @@
 
 <Tabs onValueChange={({ value }) => onValueChange(value as TabOption)} value={selectedTab}>
     <Tabs.List class="flex overflow-auto">
-        {#each Object.entries(tabs) as [value, { label }]}
+        {#each Object.entries(tabs).filter(([, { visible }]) => visible) as [value, { label }]}
             <Tabs.Trigger {value}>
                 {label}
             </Tabs.Trigger>

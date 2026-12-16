@@ -8,24 +8,29 @@ generator client {
 }
 
 model User {
-    id                  String                @id @unique @default(cuid(2))
-    sessions            Session[]
-    username            String                @unique
-    name                String
-    email               String                @unique @default("changeme@email.com")
-    picture             String?
-    items               Item[]                @relation("MyItems")
-    createdItems        Item[]                @relation("CreatedItems")
-    addedItems          ListItem[]
-    claimedItems        ItemClaim[]
-    role                Role                  @relation(fields: [roleId], references: [id])
-    roleId              Int                   @default(1)
-    UserGroupMembership UserGroupMembership[]
-    hashedPassword      String
-    oauthId             String?
-    lists               List[]
-    preferredLanguage   String?
-    managedLists        ListManager[]
+    id                            String                   @id @unique @default(cuid(2))
+    sessions                      Session[]
+    username                      String                   @unique
+    name                          String
+    email                         String                   @unique @default("changeme@email.com")
+    picture                       String?
+    items                         Item[]                   @relation("MyItems")
+    createdItems                  Item[]                   @relation("CreatedItems")
+    addedItems                    ListItem[]
+    claimedItems                  ItemClaim[]
+    role                          Role                     @relation(fields: [roleId], references: [id])
+    roleId                        Int                      @default(1)
+    UserGroupMembership           UserGroupMembership[]
+    hashedPassword                String
+    oauthId                       String?
+    lists                         List[]
+    preferredLanguage             String?
+    managedLists                  ListManager[]
+    secretSantaDraws              SecretSantaParticipant[] @relation("SecretSantaGiver")
+    secretSantaMatches            SecretSantaParticipant[] @relation("SecretSantaRecipient")
+    secretSantaViews              SecretSantaResultView[]
+    secretSantaExcludedGivers     SecretSantaExclusion[]   @relation("SecretSantaExcludedGiver")
+    secretSantaExcludedRecipients SecretSantaExclusion[]   @relation("SecretSantaExcludedRecipient")
 
     @@map("user")
 }
@@ -63,6 +68,7 @@ model Group {
     name                String                @unique
     UserGroupMembership UserGroupMembership[]
     lists               List[]
+    secretSantaDraws    SecretSantaDraw[]
 
     @@map("group")
 }
@@ -182,6 +188,68 @@ model ItemClaim {
     @@index([itemId])
     @@index([claimedById])
     @@map("list_item_claim")
+}
+
+model SecretSantaDraw {
+    id                 String                   @id @unique @default(cuid())
+    name               String
+    exchangeDate       DateTime?
+    budgetValue        Int?
+    budgetCurrency     String?
+    group              Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    groupId            String
+    createdAt          DateTime                 @default(now())
+    drawnAt            DateTime                 @default(now())
+    // How many of the group's earlier draws to avoid repeating matches from
+    avoidPreviousDraws Int                      @default(0)
+    participants       SecretSantaParticipant[]
+    resultViews        SecretSantaResultView[]
+    exclusions         SecretSantaExclusion[]
+
+    @@index([groupId])
+    @@map("secret_santa_draw")
+}
+
+model SecretSantaParticipant {
+    id          String          @id @unique @default(uuid())
+    draw        SecretSantaDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+    drawId      String
+    user        User            @relation(name: "SecretSantaGiver", fields: [userId], references: [id], onDelete: Cascade)
+    userId      String
+    recipient   User?           @relation(name: "SecretSantaRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+    recipientId String?
+    viewedAt    DateTime?
+    emailSentAt DateTime?
+
+    @@unique([drawId, userId])
+    @@index([userId])
+    @@map("secret_santa_participant")
+}
+
+model SecretSantaResultView {
+    id         String          @id @unique @default(uuid())
+    draw       SecretSantaDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+    drawId     String
+    viewedBy   User?           @relation(fields: [viewedById], references: [id], onDelete: SetNull)
+    viewedById String?
+    viewedAt   DateTime        @default(now())
+
+    @@index([drawId])
+    @@map("secret_santa_result_view")
+}
+
+// A match the administrator ruled out for a draw: the giver must not draw the recipient
+model SecretSantaExclusion {
+    id          String          @id @unique @default(uuid())
+    draw        SecretSantaDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+    drawId      String
+    giver       User            @relation(name: "SecretSantaExcludedGiver", fields: [giverId], references: [id], onDelete: Cascade)
+    giverId     String
+    recipient   User            @relation(name: "SecretSantaExcludedRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+    recipientId String
+
+    @@unique([drawId, giverId, recipientId])
+    @@map("secret_santa_exclusion")
 }
 
 model PasswordReset {

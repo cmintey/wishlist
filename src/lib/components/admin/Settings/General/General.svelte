@@ -5,12 +5,19 @@
     import Claims from "./Claims.svelte";
     import Lists from "./Lists.svelte";
     import Groups from "./Groups.svelte";
+    import SecretSanta from "./SecretSanta.svelte";
     import { getFormatter } from "$lib/i18n";
 
     interface Props {
         config: Pick<
             Config,
-            "claims" | "defaultGroup" | "suggestions" | "enableDefaultListCreation" | "listMode" | "allowPublicLists"
+            | "claims"
+            | "defaultGroup"
+            | "suggestions"
+            | "enableDefaultListCreation"
+            | "listMode"
+            | "allowPublicLists"
+            | "secretSanta"
         >;
         groups: Group[];
         hidden?: boolean;
@@ -38,5 +45,6 @@
 
     {#if !forGroup}
         <Groups {config} {groups} />
+        <SecretSanta {config} />
     {/if}
 </div>

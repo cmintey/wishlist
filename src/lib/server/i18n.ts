@@ -15,11 +15,7 @@ export async function getFormatter(locale?: string) {
     }
     await waitLocale(locale);
     return (id: string, options?: Omit<MessageObject, "id">) => {
-        let options_: Omit<MessageObject, "id"> = { locale };
-        if (options) {
-            options_ = { ...options };
-        }
-        return get(format)(id, options_);
+        return get(format)(id, { locale, ...options });
     };
 }
 
