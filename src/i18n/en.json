@@ -413,6 +413,7 @@
         "create-and-add-another": "Create and add another",
         "create-for": "Create Wish for {listOwner}",
         "create-list": "Create List",
+        "created-on": "Created on <span class=\"{class}\">{date}</span>",
         "default-sort": "Priority",
         "delete": "Delete",
         "delete-list-confirmation": "Are you sure you want to delete this list? Any items that are not associated with another list will also be deleted.",
