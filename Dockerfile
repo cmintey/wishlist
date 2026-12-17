@@ -32,7 +32,7 @@ ENV SHA=${SHA}
 RUN pnpm build && pnpm prune --prod
 
 # Download Caddy from github
-FROM --platform=$BUILDPLATFORM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS caddy
+FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS caddy
 
 ARG TARGETPLATFORM
 ARG CADDY_VERSION=2.10.0
