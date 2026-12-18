@@ -203,7 +203,14 @@
         "pw-reset-body": "Om du begärde en lösenordsåterställning klickar du på länken nedan för att slutföra processen. Om du inte gjorde denna begäran kan du ignorera det här e-postmeddelandet.",
         "pw-reset-fallback-text": "Följ länken för att återställa ditt lösenord {resetUrl}",
         "test-body": "Om du läser detta, så grattis! E-postkonfigurationen verkar ha konfigurerats korrekt!",
-        "test-subject": "Test från Wishlist"
+        "test-subject": "Test från Wishlist",
+        "claim-body": "Tack för att du har reserverat en sak! Om du skulle ångra dig kan du använda länken nedan för att ta bort din reservation, så att någon annan kan ta över den.",
+        "claim-button": "Hantera mitt anspråk",
+        "claim-fallback-text": "Du gjorde anspråk på \"{itemName}\" från listan \"{listName}\". Följ länken för att hantera eller dra tillbaka ditt anspråk: {url}",
+        "claim-footer": "Om du inte har gjort anspråk på det här föremålet kan du lugnt bortse från det här mejlet.",
+        "claim-subject": "Önskelista | Bekräftelse av anspråk",
+        "claim-title": "Du gjorde anspråk på ett föremål",
+        "claim-view-list": "Visa listan ”{listName}”"
     },
     "errors": {
         "group-does-not-exist": "Gruppen finns inte",
@@ -505,7 +512,11 @@
         "list-not-for-me": "Den här listan är till någon annan",
         "list-not-for-me-description": "Om du hanterar den här listan åt någon annan gör den här inställningen att listägaren kan se anspråk och enskilda anspråksposter på listan.",
         "public-list-option-description": "Gör det möjligt för andra att se listan och göra anspråk på artiklar från den.",
-        "cannot-update-lists-of-item": "Det går inte att uppdatera listor av en artikel som du inte har skapat. Du kan dock fortfarande ta bort det från en lista som du äger eller hanterar genom att använda knappen ”ta bort” i listan."
+        "cannot-update-lists-of-item": "Det går inte att uppdatera listor av en artikel som du inte har skapat. Du kan dock fortfarande ta bort det från en lista som du äger eller hanterar genom att använda knappen ”ta bort” i listan.",
+        "claim-released": "Ditt anspråk på ”{itemName}” har släppts.",
+        "created-on": "Skapad den <span class=\"{class}\">{date}</span>",
+        "manage-claim": "Hantera ditt anspråk",
+        "manage-claim-description": "Du har gjort anspråk på {quantity, plural, one {# item} other {# items}} från listan \"{listName}\". Om du inte längre vill ge bort denna gåva, ta bort din reservation så att någon annan kan välja den."
     },
     "unable-to-load-icons": "Det gick inte att ladda ikoner."
 }

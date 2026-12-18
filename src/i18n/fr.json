@@ -193,7 +193,12 @@
         "show-name-publicly-tooltip": "Une fois activé, le nom fourni sur une demande publique est indiqué à tous ceux qui regardent la liste publique.",
         "oidc-claim-name-description": "Le champ à utiliser pour définir le nom d'utilisateur.",
         "oidc-claim-username-description": "Le champ à utiliser pour définir le nom d'utilisateur.",
-        "clear-sessions-success": "Les sessions de cet utilisateur ont été supprimées. L'utilisateur devra s'authentifier à nouveau."
+        "clear-sessions-success": "Les sessions de cet utilisateur ont été supprimées. L'utilisateur devra s'authentifier à nouveau.",
+        "oidc-admin-group": "Groupe administrateur",
+        "oidc-admin-group-description": "Les utilisateurs de ce groupe reçoivent le rôle d'administrateur, et ceux qui n'en font pas partie le perdent, à chaque connexion. Laissez vide pour gérer les administrateurs dans Wishlist.",
+        "oidc-env-managed": "Certains de ces paramètres sont définis par des variables d'environnement et ne peuvent pas être modifiés ici.",
+        "oidc-groups-claim": "Champ des groupes",
+        "oidc-groups-claim-description": "Le champ qui liste les groupes de l'utilisateur. La portée 'groups' est demandée lorsqu'un groupe administrateur est défini."
     },
     "auth": {
         "password": "Mot de passe",
