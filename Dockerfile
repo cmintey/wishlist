@@ -57,11 +57,11 @@ WORKDIR /
 RUN apk add --no-cache curl tar jq
 RUN 
 RUN case "${TARGETPLATFORM}" in \
-    "linux/amd64") ARCH="aarch64-linux-gnu" ;; \
-    "linux/arm64") ARCH="x86_64-linux-gnu" ;; \
+    "linux/amd64") ARCH="x86_64-linux-gnu" ;; \
+    "linux/arm64") ARCH="aarch64-linux-gnu" ;; \
     *) echo "Unsupported platform: ${TARGETPLATFORM}" && exit 1 ;; \
     esac && \
-    curl -L "$(curl -fsSL https://api.github.com/repos/lexiforest/curl-impersonate/releases/latest | jq -r --arg arch "$ARCH" '.assets[] | select(.name|test("^curl-impersonate.*" + $arch + ".*\\.tar\\.gz$")) | .browser_download_url' | head -n1)" \
+    curl -L "$(curl -fsSL https://api.github.com/repos/lexiforest/curl-impersonate/releases/latest | jq -r --arg arch "$ARCH" '.assets[] | select(.name|test("^libcurl-impersonate.*" + $arch + ".*\\.tar\\.gz$")) | .browser_download_url' | head -n1)" \
     | tar -xz
 
 # Bring everything together
@@ -74,15 +74,16 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=caddy /caddy /usr/bin/caddy
-COPY --from=curl /curl-impersonate /usr/bin/curl-impersonate
+COPY --from=caddy /caddy /usr/local/bin/caddy
+COPY --from=curl /libcurl-impersonate* /usr/local/lib
 COPY ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "entrypoint.sh", "prisma.config.ts", "Caddyfile", "./"]
 COPY ./templates/ ./templates
 COPY ./prisma/ ./prisma/
 
 COPY --from=build /usr/src/app/node_modules ./node_modules
-RUN chmod +x entrypoint.sh && \
-    chmod +x /usr/bin/caddy && \
+RUN ldconfig && \
+    chmod +x entrypoint.sh && \
+    chmod +x /usr/local/bin/caddy && \
     echo "verifyDepsBeforeRun: false" >> pnpm-workspace.yaml && \
     pnpm install --frozen-lockfile --prod
 
