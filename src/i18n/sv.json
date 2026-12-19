@@ -148,7 +148,11 @@
         "oidc-admin-group-description": "Användare i den här gruppen tilldelas administratörsrollen, medan användare utanför gruppen förlorar den, varje gång de loggar in. Lämna tomt för att hantera administratörer i Wishlist.",
         "oidc-env-managed": "Vissa av dessa inställningar styrs av miljövariabler och kan inte ändras här.",
         "oidc-groups-claim": "Gruppanspråk",
-        "oidc-groups-claim-description": "Det anspråk som anger användarens grupper. Omfånget (scope) ”groups” efterfrågas när en administratörsgrupp har angetts."
+        "oidc-groups-claim-description": "Det anspråk som anger användarens grupper. Omfånget (scope) ”groups” efterfrågas när en administratörsgrupp har angetts.",
+        "currency": "Valuta",
+        "default-currency": "Standard valuta",
+        "default-currency-env-managed": "Styrs av miljövariabeln DEFAULT_CURRENCY och kan inte ändras här.",
+        "default-currency-tooltip": "Valuta förväljs när en ny post läggs till. Varje post kan ändå använda sin egen valuta."
     },
     "app": {
         "my-claims": "Mina reservationer",
