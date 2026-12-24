@@ -34,6 +34,8 @@
         buttonText: string;
         saving: boolean;
         defaultCurrency: string;
+        /** Fill the form from the productUrl in the address when it opens */
+        useProductUrlParam?: boolean;
     }
 
     let {
@@ -43,7 +45,8 @@
         lists: otherLists,
         currentList,
         saving = false,
-        defaultCurrency
+        defaultCurrency,
+        useProductUrlParam = true
     }: Props = $props();
     const t = getFormatter();
 
@@ -147,7 +150,7 @@
     };
 
     onMount(async () => {
-        if (url.searchParams.has("productUrl")) {
+        if (useProductUrlParam && url.searchParams.has("productUrl")) {
             productData.url = url.searchParams.get("productUrl");
             await getInfo();
         }
