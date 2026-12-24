@@ -81,7 +81,7 @@
         "isomorphic-dompurify": "^4.10.0",
         "metascraper": "^5.49.1",
         "metascraper-image": "^5.49.1",
-        "metascraper-title": "^5.49.1",
+        "metascraper-title": "^6.0.0",
         "nodemailer": "^10.0.0",
         "openid-client": "^6.6.4",
         "pino": "^10.0.0",
