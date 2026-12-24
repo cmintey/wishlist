@@ -79,7 +79,7 @@
         "handlebars": "^4.7.8",
         "ipaddr.js": "^2.5.0",
         "isomorphic-dompurify": "^4.10.0",
-        "metascraper": "^5.49.1",
+        "metascraper": "^6.0.0",
         "metascraper-image": "^5.49.1",
         "metascraper-title": "^5.49.1",
         "nodemailer": "^10.0.0",
