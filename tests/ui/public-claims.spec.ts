@@ -6,7 +6,7 @@ import { ListsPage } from "../pageObjects/lists.page";
 import type { GroupData } from "../types";
 import { randomString } from "../util";
 
-async function createPublicItem(page: Page, group: GroupData, quantity = 1) {
+async function createPublicItem(page: Page, group: GroupData, quantity: number | null = 1) {
     const settings = new GroupSettingsPage(page, group);
     await settings.goto();
     await settings.allowPublicLists();
@@ -21,7 +21,7 @@ async function createPublicItem(page: Page, group: GroupData, quantity = 1) {
     const itemName = randomString();
     const create = await list.createItem();
     await create.getForm().then((form) => form.fillName(itemName));
-    await create.getForm().then((form) => form.fillQuantity(quantity));
+    await create.getForm().then((form) => (quantity === null ? form.checkNoLimit() : form.fillQuantity(quantity)));
     await create.create();
     await list.getItemAt(0).then((item) => item.edit());
     const itemId = Number(new URL(page.url()).pathname.split("/")[2]);
@@ -29,15 +29,20 @@ async function createPublicItem(page: Page, group: GroupData, quantity = 1) {
     return { list, itemId, itemName, groupId: group.id };
 }
 
-async function claimAsGuest(request: APIRequestContext, listId: string, itemId: number, groupId: string) {
+async function createGuest(request: APIRequestContext, groupId: string) {
     const name = randomString();
     const publicUser = await request.post("/api/users/public", {
         data: { groupId, username: `${randomString()}@example.com`, name }
     });
     expect(publicUser.ok()).toBeTruthy();
     const { id }: { id: string } = await publicUser.json();
+    return { id, name };
+}
+
+async function claimAsGuest(request: APIRequestContext, listId: string, itemId: number, groupId: string, quantity = 1) {
+    const { id, name } = await createGuest(request, groupId);
     const response = await request.put(`/api/lists/${listId}/items/${itemId}/claims`, {
-        data: { publicClaimedById: id, quantity: 1 }
+        data: { publicClaimedById: id, quantity }
     });
     expect(response.ok()).toBeTruthy();
     const claim: { claimId: string; token: string } = await response.json();
@@ -204,4 +209,53 @@ test("guests can claim and cancel without an email when the group permits it", a
     expect(response.ok()).toBeTruthy();
     const { token }: { token: string } = await response.json();
     expect((await anonymousPage.request.delete("/api/claims/public", { data: { token } })).status()).toBe(200);
+});
+
+test("a new claim needs a whole quantity of at least one", async ({ page, userData, anonymousPage }) => {
+    const { list, itemId, groupId } = await createPublicItem(page, userData.groups[0], 5);
+    await claimAsGuest(anonymousPage.request, list.getId(), itemId, groupId, 3);
+
+    const { id } = await createGuest(anonymousPage.request, groupId);
+    for (const quantity of [-3, 0, 1.5]) {
+        const response = await anonymousPage.request.put(`/api/lists/${list.getId()}/items/${itemId}/claims`, {
+            data: { publicClaimedById: id, quantity }
+        });
+        expect(response.status(), `quantity ${quantity}`).toBe(422);
+    }
+
+    await anonymousPage.goto(list.getUrl());
+    await expect(anonymousPage.getByTestId("quantity-claimed").first()).toHaveText("3 claimed");
+});
+
+test("a claim can only be updated to a quantity that is available", async ({ page, userData, anonymousPage }) => {
+    const { list, itemId, groupId } = await createPublicItem(page, userData.groups[0], 5);
+    await claimAsGuest(anonymousPage.request, list.getId(), itemId, groupId, 2);
+    const { claimId } = await claimAsGuest(anonymousPage.request, list.getId(), itemId, groupId);
+
+    // The item owner can update every claim on the item
+    const updateQuantity = (quantity: number) => page.request.patch(`/api/claims/${claimId}`, { data: { quantity } });
+    for (const quantity of [1000, 4, -20, 1.5]) {
+        const response = await updateQuantity(quantity);
+        expect(response.status(), `quantity ${quantity}`).toBe(422);
+    }
+
+    const quantityClaimed = anonymousPage.getByTestId("quantity-claimed").first();
+    expect((await updateQuantity(3)).status()).toBe(200);
+    await anonymousPage.goto(list.getUrl());
+    await expect(quantityClaimed).toHaveText("5 claimed");
+
+    expect((await updateQuantity(0)).status()).toBe(200);
+    await anonymousPage.reload();
+    await expect(quantityClaimed).toHaveText("2 claimed");
+});
+
+test("a claim on an item without a limit can be updated to any whole quantity", async ({
+    page,
+    userData,
+    anonymousPage
+}) => {
+    const { list, itemId, groupId } = await createPublicItem(page, userData.groups[0], null);
+    const { claimId } = await claimAsGuest(anonymousPage.request, list.getId(), itemId, groupId);
+    const response = await page.request.patch(`/api/claims/${claimId}`, { data: { quantity: 500 } });
+    expect(response.status()).toBe(200);
 });
