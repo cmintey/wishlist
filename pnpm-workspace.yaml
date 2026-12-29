@@ -4,12 +4,15 @@ allowBuilds:
     better-sqlite3: true
     es5-ext: true
     esbuild: true
+    koffi: true
     prisma: true
     re2: true
     sharp: false
     svelte-preprocess: true
 autoInstallPeers: false
 engineStrict: true
+minimumReleaseAgeExclude:
+    - "@cmintey/metascraper-ecommerce"
 strictPeerDependencies: false
 supportedArchitectures:
     cpu:
