@@ -152,7 +152,7 @@
         "oidc-auto-redirect": "Redirection auto",
         "oidc-auto-redirect-tooltip": "Pour contourner la redirection automatique, vous pouvez ajouter '?direct=1' à l'URL.",
         "oidc-auto-register": "Inscription auto",
-        "oidc-client-secret": "Client Secret",
+        "oidc-client-secret": "Client secret",
         "oidc-provider-name": "Nom du fournisseur",
         "password-strength-requirement-tooltip": "La complexité de mot de passe minimum requise pour un mot de passe utilisateur.",
         "suggestions-approval-required-tooltip": "Cet élément nécessite l'approbation du créateur de la liste. Une fois approuvé, le créateur de la liste peut le voir, le modifier et le supprimer.",
@@ -187,13 +187,22 @@
         "smtp-use-tls": "Utiliser TLS",
         "smtp-use-tls-description": "Se connecter au serveur SMTP directement en utilisant TLS au lieu d'utiliser STARTTLS. Le plus souvent utilisé avec le port 465.",
         "clear-sessions": "Vider les sessions utilisateur",
-        "clear-sessions-confirmation": "Êtes-vous sûr de vouloir effacer les sessions de cet utilisateur? L'utilisateur sera déconnecté de tous les appareils et devra se reconnecter.",
+        "clear-sessions-confirmation": "Êtes-vous sûr de vouloir effacer les sessions de cet utilisateur ? L'utilisateur sera déconnecté de tous les appareils et devra se reconnecter.",
         "oidc-url-description": "L'URL de votre fournisseur OAuth ou l'URL du domaine/application spécifique de votre fournisseur. Ceci est également communément appelé URL de découverte.",
         "show-name-publicly": "Afficher le nom publiquement",
         "show-name-publicly-tooltip": "Une fois activé, le nom fourni sur une demande publique est indiqué à tous ceux qui regardent la liste publique.",
-        "oidc-claim-name-description": "Le champ à utiliser pour définir le nom d'utilisateur.",
+        "oidc-claim-name-description": "Le champ à utiliser pour définir le nom de l'utilisateur.",
         "oidc-claim-username-description": "Le champ à utiliser pour définir le nom d'utilisateur.",
-        "clear-sessions-success": "Les sessions de cet utilisateur ont été supprimées. L'utilisateur devra s'authentifier à nouveau."
+        "clear-sessions-success": "Les sessions de cet utilisateur ont été supprimées. L'utilisateur devra s'authentifier à nouveau.",
+        "oidc-admin-group": "Groupe administrateur",
+        "oidc-admin-group-description": "Les utilisateurs de ce groupe reçoivent le rôle d'administrateur, et ceux qui n'en font pas partie le perdent, à chaque connexion. Laissez vide pour gérer les administrateurs dans Wishlist.",
+        "oidc-env-managed": "Certains de ces paramètres sont définis par des variables d'environnement et ne peuvent pas être modifiés ici.",
+        "oidc-groups-claim": "Champ des groupes",
+        "oidc-groups-claim-description": "Le champ qui liste les groupes de l'utilisateur. La portée 'groups' est demandée lorsqu'un groupe administrateur est défini.",
+        "currency": "Devise",
+        "default-currency": "Devise par défaut",
+        "default-currency-env-managed": "Paramétré par la variable d'environnement DEFAULT_CURRENCY et non modifiable ici.",
+        "default-currency-tooltip": "Devise présélectionnée lors de l'ajout d'un nouvel objet. Chaque objet peut utiliser une devise différente."
     },
     "auth": {
         "password": "Mot de passe",
@@ -276,7 +285,14 @@
         "test-subject": "Test depuis Wishlist",
         "invite-title": "Bienvenue sur Wishlist !",
         "pw-reset-fallback-text": "Cliquez sur le lien pour réinitialiser votre mot de passe {resetUrl}",
-        "invite-body": "Vous avez été invité à rejoindre Wishlist ! Pour accepter l'invitation, cliquez sur le lien ci-dessous."
+        "invite-body": "Vous avez été invité à rejoindre Wishlist ! Pour accepter l'invitation, cliquez sur le lien ci-dessous.",
+        "claim-body": "Merci pour votre choix ! Si jamais vous changiez d'avis, vous pourrez utiliser le lien ci-dessous pour le rendre de nouveau disponible pour les autres.",
+        "claim-button": "Gérer mes sélections",
+        "claim-fallback-text": "Vous avez sélectionné \"{itemName}\" dans la liste \"{listName}\". Cliquez sur le lien pour gérer ou retourner votre sélection : {url}",
+        "claim-footer": "Si vous n'avez pas sélectionné cet article, vous pouvez ignorer ce mail en toute sécurité.",
+        "claim-subject": "Wishlist | Confirmation de sélection",
+        "claim-title": "Vous avez sélectionné un article",
+        "claim-view-list": "Voir la liste \"{listName}\""
     },
     "general": {
         "add-user": "Ajouter un utilisateur",
@@ -500,7 +516,8 @@
         "list-not-for-me-description": "Si vous gérez cette liste pour quelqu'un d'autre, ce paramètre permettra au propriétaire de la liste de voir les réservations et de demander des éléments sur la liste.",
         "public-list-option-description": "Permet à cette liste d'être publiquement consultable et réservable.",
         "update-claim-for-name": "Mettre à jour la réservation pour {name}",
-        "cannot-update-lists-of-item": "Impossible de mettre à jour les listes d'un élément que vous n'avez pas créé. Vous pouvez toujours les supprimer à partir d'une liste que vous possédez ou gérez en utilisant le bouton \"Supprimer\" sur la liste."
+        "cannot-update-lists-of-item": "Impossible de mettre à jour les listes d'un élément que vous n'avez pas créé. Vous pouvez toujours les supprimer à partir d'une liste que vous possédez ou gérez en utilisant le bouton \"Supprimer\" sur la liste.",
+        "claim-released": "Vous avez rendu votre réservation de \"{itemName}\""
     },
     "unable-to-load-icons": "Impossible de charger les icônes."
 }

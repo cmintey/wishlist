@@ -26,6 +26,7 @@ export class GroupSettingsPage extends BasePage {
     private readonly suggestionsSettings: SuggestionsSettings;
     private readonly wishlistModeDropdown: Locator;
     private readonly saveSettingsButton: Locator;
+    private readonly defaultCurrencyDropdown: Locator;
 
     constructor(page: Page, props?: Props) {
         const id = props?.id ?? new URL(page.url()).pathname.split("/").at(-1);
@@ -43,6 +44,7 @@ export class GroupSettingsPage extends BasePage {
         this.suggestionsSettings = new SuggestionsSettings(page);
         this.wishlistModeDropdown = page.getByLabel("Wishlist Mode").locator("select");
         this.saveSettingsButton = page.getByRole("button", { name: "Save", exact: true });
+        this.defaultCurrencyDropdown = page.getByTestId("default-currency");
     }
 
     async at() {
@@ -89,6 +91,11 @@ export class GroupSettingsPage extends BasePage {
         await this.wishlistModeDropdown.selectOption(mode);
         await this.saveSettings();
         return this;
+    }
+
+    async setDefaultCurrency(currency: string) {
+        await this.defaultCurrencyDropdown.selectOption(currency);
+        return this.saveSettings();
     }
 
     async saveSettings() {

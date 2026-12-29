@@ -74,7 +74,7 @@ You can now connect to your application at `http://<host>:3280`.
 
 `TOKEN_TIME`: The amount of time (hours) that signup and password reset tokens are valid for
 
-`DEFAULT_CURRENCY`: The global default currency (ISO-Code) to be used. Currency can still be changed on a per-item basis
+`DEFAULT_CURRENCY`: The global default currency (ISO-Code) to be used. Defaults to USD and can also be set under Admin > Settings > General when this variable is not set, with per-group overrides in each group's settings. Currency can still be changed on a per-item basis
 
 `MAX_IMAGE_SIZE`: Maxinum image size that can be uploaded (in bytes). Defaults to 5000000 (5MB)
 
@@ -100,9 +100,13 @@ Currently, anyone can create a group. The group creator is automatically added a
 
 ## Registry Mode
 
-Wishlist has the ability to turn a group into a Registry. In this mode, only a single user can be part of the group and there is only one list. The owner of the group can add items to the list as normal and then get a public link to share out to friends and family. Users accessing this link will not need to sign in or create an account. Public users can view the items on the list and also claim items. In order to claim an item, the user just needs to enter some identifier (email for example) and can optionally add their name. Currently there is no way to un-claim items that are claimed in this manner.
+Wishlist has the ability to turn a group into a Registry. In this mode, only a single user can be part of the group and there is only one list. The owner of the group can add items to the list as normal and then get a public link to share out to friends and family. Users accessing this link will not need to sign in or create an account. Public users can view the items on the list and also claim items. In order to claim an item, the user just needs to enter some identifier (email for example) and can optionally add their name.
 
 To activate this mode, go to the admin panel of your group and change the mode from "Wishlist" to "Registry".
+
+Guests can unclaim gifts from a public list in the same browser tab for the rest of its session. When SMTP is configured and a guest provides an email address, a confirmation email also includes a link to manage and release that claim later or on another device. Opening the link does not release the claim until the guest clicks **Unclaim**. The link remains valid until the claim is released or deleted; it does not use the signup/password-reset `TOKEN_TIME` setting. Guests should keep it private because anyone with the link can release that claim. Existing guest claims created before this feature do not have cancellation tokens.
+
+Guest cancellation also works for public lists in normal Wishlist mode. Without an email confirmation, closing the tab or losing its session storage removes the guest's self-service cancellation access.
 
 ## Configuration
 
@@ -147,7 +151,31 @@ To configure your provider for authentication, navigate to the Wishlist Administ
 The redirect URL to specify within your IdP will look like `https://<my_wishlist_domain>/login`
 
 > [!NOTE]
-> The first user to be created will need to be created with credentials via the setup wizard.
+> The first user to be created will need to be created with credentials via the setup wizard, unless password login is disabled, in which case the setup wizard is skipped.
+
+To give admin rights by group membership, set the admin group. The role of every OIDC user then follows the IdP: users in that group become admins, and users outside it, including the first one to sign in, are regular users and lose admin if they had it, each time they sign in. The `groups` scope is requested when an admin group is set, and the groups are read from the `groups` claim unless another claim is configured.
+
+Without an admin group, and with password login disabled, nobody could otherwise ever become an admin, so the first user to register through the IdP is made one, as with header authentication.
+
+The same settings can be provided through environment variables, for deployments that configure the IdP automatically. A setting given this way takes precedence over the database and is shown read-only on the settings page.
+
+| Variable                          | Setting                                       |
+| --------------------------------- | --------------------------------------------- |
+| `OIDC_ENABLE`                     | Enable OIDC (`true`/`false`)                  |
+| `OIDC_DISCOVERY_URL`              | Issuer URL                                    |
+| `OIDC_CLIENT_ID`                  | Client ID                                     |
+| `OIDC_CLIENT_SECRET`              | Client Secret                                 |
+| `OIDC_PROVIDER_NAME`              | Provider name shown on the sign in button     |
+| `OIDC_AUTO_REDIRECT`              | Redirect straight to the IdP (`true`/`false`) |
+| `OIDC_AUTO_REGISTER`              | Create accounts on first sign in              |
+| `OIDC_ENABLE_SYNC`                | Sync name, username and email from the IdP    |
+| `OIDC_DISABLE_EMAIL_VERIFICATION` | Accept emails the IdP has not verified        |
+| `OIDC_NAME_CLAIM`                 | Name claim                                    |
+| `OIDC_USERNAME_CLAIM`             | Username claim                                |
+| `OIDC_GROUPS_CLAIM`               | Groups claim                                  |
+| `OIDC_ADMIN_GROUP`                | Admin group                                   |
+| `SECURITY_DISABLE_PASSWORD_LOGIN` | Disable password login (`true`/`false`)       |
+| `ENABLE_SIGNUP`                   | Enable public signup (`true`/`false`)         |
 
 #### Proxy / Header
 

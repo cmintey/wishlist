@@ -1,4 +1,3 @@
-import { env } from "$env/dynamic/public";
 import type { ItemPrice } from "$lib/generated/prisma/client";
 import { getNumberFormatter } from "svelte-i18n";
 import { defaultLang, getLocale } from "./i18n";
@@ -21,24 +20,13 @@ const getMaximumFractionDigits = (currency: string, locale?: string) => {
     return getFormatter(currency, locale).resolvedOptions().maximumFractionDigits || 2;
 };
 
-export const getDefaultCurrency = () => {
-    if (!env.PUBLIC_DEFAULT_CURRENCY) {
-        return "USD";
-    }
-    try {
-        new Intl.NumberFormat("en-US", { currency: env.PUBLIC_DEFAULT_CURRENCY });
-    } catch {
-        console.warn("Invalid currency: ", env.PUBLIC_DEFAULT_CURRENCY);
-        return "USD";
-    }
-    return env.PUBLIC_DEFAULT_CURRENCY;
-};
+export const isSupportedCurrency = (currency: string) => Intl.supportedValuesOf("currency").includes(currency);
 
-export const getFormatter = (currency: string | null, locale?: string) => {
+export const getFormatter = (currency: string, locale?: string) => {
     return getNumberFormatter({
         locale: locale ?? (browser ? getLocale() : defaultLang.code),
         style: "currency",
-        currency: currency || getDefaultCurrency(),
+        currency,
         currencyDisplay: "narrowSymbol"
     });
 };
@@ -69,7 +57,8 @@ export const getPriceValue = (item: ItemWithPrice, locale?: string) => {
 
 export const getMinorUnits = (value: number, currency: string, locale?: string) => {
     const maxFracDigits = getMaximumFractionDigits(currency, locale);
-    return value * Math.pow(10, maxFracDigits);
+    // Round, since floating point error can leave a fraction which is lost when saved as an integer
+    return Math.round(value * Math.pow(10, maxFracDigits));
 };
 
 const defaultConfig: LocaleConfig = {

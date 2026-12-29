@@ -129,6 +129,7 @@ model Item {
     imageUrl    String?
     quantity    Int?
     mostWanted  Boolean     @default(false)
+    createdAt   DateTime?   @default(now())
     user        User        @relation(name: "MyItems", fields: [userId], references: [id], onDelete: Cascade)
     userId      String
     createdBy   User        @relation(name: "CreatedItems", fields: [createdById], references: [id], onDelete: Cascade)
@@ -178,9 +179,11 @@ model ItemClaim {
     publicClaimedById String?
     purchased         Boolean     @default(false)
     quantity          Int         @default(1)
+    hashedToken       String?
 
     @@index([itemId])
     @@index([claimedById])
+    @@index([hashedToken])
     @@map("list_item_claim")
 }
 

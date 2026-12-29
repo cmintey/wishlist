@@ -33,8 +33,10 @@ export class UserMenu {
     }
 
     async open() {
-        await this.avatarButton.click();
-        await expect(this.navList).toBeVisible();
+        await expect(async () => {
+            if (!(await this.navList.isVisible())) await this.avatarButton.click();
+            await expect(this.navList).toBeVisible({ timeout: 1000 });
+        }).toPass();
     }
 
     async close() {

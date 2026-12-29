@@ -7,6 +7,7 @@ export class ItemForm {
     private readonly nameField: Locator;
     private readonly priceField: Locator;
     private readonly currencyField: Locator;
+    private readonly currencyInput: Locator;
     private readonly quantityField: Locator;
     private readonly noLimitCheckbox: Locator;
     private readonly uploadImageField: Locator;
@@ -26,6 +27,7 @@ export class ItemForm {
         this.nameField = page.getByLabel("Item Name");
         this.priceField = page.locator("#formatted-price");
         this.currencyField = page.getByTestId("currency");
+        this.currencyInput = page.getByTestId("currency-input");
         this.quantityField = page.getByLabel("Quantity");
         this.noLimitCheckbox = page.getByLabel("No limit");
         this.uploadImageField = page.getByLabel("Upload Image");
@@ -62,6 +64,11 @@ export class ItemForm {
         if (currency) {
             await this.currencyField.fill(currency);
         }
+        return this;
+    }
+
+    async assertCurrency(currency: string) {
+        await expect(this.currencyInput).toHaveValue(currency);
         return this;
     }
 

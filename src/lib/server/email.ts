@@ -1,13 +1,13 @@
 import nodemailer from "nodemailer";
 import Handlebars from "handlebars";
-import { readFile } from "fs";
+import { readFile } from "fs/promises";
 import type Mail from "nodemailer/lib/mailer";
 import { getConfig } from "$lib/server/config";
 import { env } from "$env/dynamic/private";
 import { getFormatter } from "$lib/server/i18n";
 import { logger } from "$lib/server/logger";
 
-type InviteTemplateData = {
+interface BaseTemplateData {
     url: string;
     baseUrl: string;
     wishlistLogoText: string;
@@ -15,28 +15,54 @@ type InviteTemplateData = {
     titleText: string;
     bodyText: string;
     buttonText: string;
+}
+
+interface InviteTemplateData extends BaseTemplateData {
     footerText: string;
+}
+
+type PasswordResetTemplateData = BaseTemplateData;
+
+interface ClaimConfirmationTemplateData extends BaseTemplateData {
+    itemName: string;
+    itemImageUrl?: string;
+    listName: string;
+    listUrl: string;
+    listLinkText: string;
+    footerText: string;
+}
+
+type ClaimConfirmationOptions = {
+    manageUrl: string;
+    listUrl: string;
+    listName: string;
+    itemName: string;
+    itemImageUrl?: string;
 };
 
-type PasswordResetTemplateData = Omit<InviteTemplateData, "footerText">;
+type EmailTemplateData = InviteTemplateData | PasswordResetTemplateData | ClaimConfirmationTemplateData;
 
-let passResetTempl: HandlebarsTemplateDelegate<PasswordResetTemplateData>;
-let inviteTempl: HandlebarsTemplateDelegate<InviteTemplateData>;
+const templateCache = new Map<string, HandlebarsTemplateDelegate<EmailTemplateData>>();
 
-readFile("templates/password-reset.html", "utf-8", (err, data) => {
-    if (err) {
-        logger.error({ err }, "Error reading password reset email template");
-    } else {
-        passResetTempl = Handlebars.compile(data);
+const getTemplate = async <T extends EmailTemplateData>(
+    name: string
+): Promise<HandlebarsTemplateDelegate<T> | null> => {
+    const cached = templateCache.get(name);
+    if (cached) return cached;
+
+    try {
+        const template = Handlebars.compile<EmailTemplateData>(await readFile(`templates/${name}.html`, "utf-8"));
+        templateCache.set(name, template);
+        return template;
+    } catch (err) {
+        logger.error({ err }, `Error reading ${name} email template`);
+        return null;
     }
-});
+};
 
-readFile("templates/invite.html", "utf-8", (err, data) => {
-    if (err) {
-        logger.error({ err }, "Error reading invite email template");
-    } else {
-        inviteTempl = Handlebars.compile(data);
-    }
+const templateMissing = (name: string) => ({
+    success: false,
+    message: `Unable to load the ${name} email template`
 });
 
 const sendEmail = async (options: Mail.Options) => {
@@ -86,6 +112,11 @@ const sendEmail = async (options: Mail.Options) => {
 
 export const sendSignupLink = async (to: string, inviteUrl: string) => {
     const $t = await getFormatter();
+    const inviteTempl = await getTemplate<InviteTemplateData>("invite");
+    if (!inviteTempl) {
+        return templateMissing("invite");
+    }
+
     const html = inviteTempl({
         url: inviteUrl,
         baseUrl: env.ORIGIN || "http://localhost:5173",
@@ -96,6 +127,7 @@ export const sendSignupLink = async (to: string, inviteUrl: string) => {
         buttonText: $t("email.invite-button"),
         footerText: $t("email.invite-footer")
     });
+
     return await sendEmail({
         to,
         subject: $t("email.invite-subject"),
@@ -106,6 +138,11 @@ export const sendSignupLink = async (to: string, inviteUrl: string) => {
 
 export const sendPasswordReset = async (to: string, resetUrl: string) => {
     const $t = await getFormatter();
+    const passResetTempl = await getTemplate<PasswordResetTemplateData>("password-reset");
+    if (!passResetTempl) {
+        return templateMissing("password-reset");
+    }
+
     const html = passResetTempl({
         url: resetUrl,
         baseUrl: env.ORIGIN || "http://localhost:5173",
@@ -115,11 +152,46 @@ export const sendPasswordReset = async (to: string, resetUrl: string) => {
         bodyText: $t("email.pw-reset-body"),
         buttonText: $t("email.pw-reset-title")
     });
+
     return await sendEmail({
         to,
         subject: "Wishlist | " + $t("email.pw-reset-title"),
         html,
         text: $t("email.pw-reset-fallback-text", { values: { url: resetUrl } })
+    });
+};
+
+export const sendClaimConfirmation = async (to: string, options: ClaimConfirmationOptions) => {
+    const { manageUrl, listUrl, listName, itemName, itemImageUrl } = options;
+    const $t = await getFormatter();
+    const claimConfirmationTempl = await getTemplate<ClaimConfirmationTemplateData>("claim-confirmation");
+    if (!claimConfirmationTempl) {
+        return templateMissing("claim-confirmation");
+    }
+
+    const html = claimConfirmationTempl({
+        url: manageUrl,
+        baseUrl: env.ORIGIN || "http://localhost:5173",
+        wishlistLogoText: $t("a11y.wishlist-logo"),
+        previewText: $t("email.claim-title"),
+        titleText: $t("email.claim-title"),
+        itemName,
+        itemImageUrl,
+        listName,
+        listUrl,
+        listLinkText: $t("email.claim-view-list", { values: { listName } }),
+        bodyText: $t("email.claim-body"),
+        buttonText: $t("email.claim-button"),
+        footerText: $t("email.claim-footer")
+    });
+
+    return await sendEmail({
+        to,
+        subject: $t("email.claim-subject"),
+        html,
+        text: $t("email.claim-fallback-text", {
+            values: { url: manageUrl, itemName, listName, listUrl }
+        })
     });
 };
 

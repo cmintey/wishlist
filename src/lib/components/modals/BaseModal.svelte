@@ -27,6 +27,7 @@
     import ModalBackdrop from "./parts/ModalBackdrop.svelte";
     import ModalContent from "./parts/ModalContent.svelte";
     import type { ClassValue } from "svelte/elements";
+    import SafeHTML from "../SafeHTML.svelte";
 
     let { trigger, title, description, actions, children: content, ...rest }: BaseModalProps = $props();
 </script>
@@ -45,7 +46,7 @@
                 </Dialog.Title>
                 <Dialog.Description>
                     {#if typeof description === "string"}
-                        {@html description}
+                        <SafeHTML html={description} />
                     {:else}
                         {@render description()}
                     {/if}

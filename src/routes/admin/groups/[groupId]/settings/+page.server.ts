@@ -1,4 +1,4 @@
-import { getConfig, writeConfig } from "$lib/server/config";
+import { getConfig, getEnvManagedKeys, writeConfig } from "$lib/server/config";
 import { client } from "$lib/server/prisma";
 import { fail } from "@sveltejs/kit";
 import type { PageServerLoad, Actions } from "./$types";
@@ -35,7 +35,8 @@ export const load = (async ({ params }) => {
     return {
         config,
         membershipCount,
-        listCount
+        listCount,
+        envManagedKeys: getEnvManagedKeys()
     };
 }) satisfies PageServerLoad;
 
@@ -54,7 +55,8 @@ export const actions: Actions = {
             claimsRequireEmail: true,
             listMode: true,
             enableDefaultListCreation: true,
-            allowPublicLists: true
+            allowPublicLists: true,
+            defaultCurrency: true
         });
 
         const configData = groupSettingSchema.safeParse(formData);
@@ -66,7 +68,7 @@ export const actions: Actions = {
         const existingConfig = await getConfig(params.groupId);
         const newConfig: Pick<
             Config,
-            "suggestions" | "claims" | "listMode" | "enableDefaultListCreation" | "allowPublicLists"
+            "suggestions" | "claims" | "listMode" | "enableDefaultListCreation" | "allowPublicLists" | "defaultCurrency"
         > = {
             suggestions: {
                 enable: configData.data.enableSuggestions,
@@ -81,7 +83,8 @@ export const actions: Actions = {
             },
             listMode: configData.data.listMode,
             enableDefaultListCreation: configData.data.enableDefaultListCreation,
-            allowPublicLists: configData.data.allowPublicLists
+            allowPublicLists: configData.data.allowPublicLists,
+            defaultCurrency: configData.data.defaultCurrency
         };
 
         let changingToRegistry = false;

@@ -1,4 +1,4 @@
-FROM node:24.22.1-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS base
+FROM node:24.23.0-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     COREPACK_HOME=/usr/bin/corepack
 RUN corepack enable pnpm
@@ -32,7 +32,7 @@ ENV SHA=${SHA}
 RUN pnpm build && pnpm prune --prod
 
 # Download Caddy from github
-FROM --platform=$BUILDPLATFORM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS caddy
+FROM --platform=$BUILDPLATFORM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS caddy
 
 ARG TARGETPLATFORM
 ARG CADDY_VERSION=2.11.9
@@ -93,8 +93,7 @@ COPY --from=build /usr/src/app/src/lib/generated/prisma ./src/lib/generated/pris
 VOLUME /usr/src/app/uploads
 VOLUME /usr/src/app/data
 
-ENV DEFAULT_CURRENCY=USD \
-    TOKEN_TIME=72 \
+ENV TOKEN_TIME=72 \
     COREPACK_ENABLE_NETWORK=0
 
 ENTRYPOINT [ "sh", "entrypoint.sh" ]

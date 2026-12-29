@@ -171,6 +171,33 @@ test("create basic item no quantity limit", async ({ page }) => {
         .then((item) => item.assertNoQuantity());
 });
 
+test("price is unchanged after creating and editing item", async ({ page }) => {
+    const listsPage = new ListsPage(page);
+    await listsPage.goto();
+
+    const list = await listsPage.getListAt(0);
+    const listPage = await list.click();
+    await listPage.assertNoItems();
+
+    // 4.35 * 100 === 434.99999999999994
+    const createItemPage = await listPage.createItem();
+    await createItemPage
+        .getForm()
+        .then((f) => f.fillName(randomString()))
+        .then((f) => f.fillPrice(4.35));
+    await createItemPage.create();
+
+    await listPage.at();
+    await listPage.getItemAt(0).then((item) => item.assertPrice("$4.35"));
+
+    const editItemPage = await listPage.getItemAt(0).then((item) => item.edit());
+    await editItemPage.getForm().then((f) => f.fillName(randomString()));
+    await editItemPage.save();
+
+    await listPage.at();
+    await listPage.getItemAt(0).then((item) => item.assertPrice("$4.35"));
+});
+
 test("create item on multiple lists", async ({ page, userData }) => {
     const listsPage = new ListsPage(page);
     await listsPage.goto();
