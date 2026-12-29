@@ -1,18 +1,35 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["config:recommended", "docker:pinDigests"],
+    "extends": [
+        "config:recommended",
+        "docker:pinDigests",
+        "helpers:pinGitHubActionDigests",
+        ":configMigration",
+        "abandonments:recommended",
+        "security:minimumReleaseAgeNpm",
+        ":maintainLockFilesWeekly"
+    ],
     "minimumReleaseAge": "5 days",
-    "schedule": "before 9am on sunday",
+    "schedule": "before 9am on monday",
     "ignorePaths": ["**/docker-compose.yaml"],
-    "lockFileMaintenance": {
-        "enabled": true
+    "vulnerabilityAlerts": {
+        "enabled": true,
+        "minimumReleaseAge": null
     },
     "packageRules": [
         {
+            "description": "Group GitHub Actions updates",
             "matchManagers": ["github-actions"],
             "groupName": "github-actions"
         },
+
         {
+            "description": "Bump npm dependency ranges",
+            "matchDatasources": ["npm"],
+            "rangeStrategy": "bump"
+        },
+        {
+            "description": "NPM node updates",
             "matchDatasources": ["npm"],
             "rangeStrategy": "bump",
             "groupName": "node",
@@ -20,6 +37,7 @@
             "matchPackageNames": ["node", "@types/node"]
         },
         {
+            "description": "Docker node updates",
             "groupName": "node",
             "matchDatasources": ["docker"],
             "matchPackageNames": ["node"],
@@ -27,10 +45,29 @@
             "versioning": "node"
         },
         {
+            "description": "Group ESLint updates",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["eslint", "eslint-*", "@eslint/*", "typescript-eslint"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "eslint"
+        },
+        {
             "groupName": "packages",
             "matchDatasources": ["npm"],
             "matchUpdateTypes": ["minor", "patch"],
             "matchPackageNames": ["!node", "!@types/node"]
+        },
+        {
+            "description": "Automerge lockfile maintenance",
+            "matchUpdateTypes": ["lockFileMaintenance"],
+            "automerge": true
+        },
+        {
+            "description": "Automerge Prettier patch updates",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["prettier", "prettier-plugin-*"],
+            "matchUpdateTypes": ["patch"],
+            "automerge": true
         }
     ]
 }
