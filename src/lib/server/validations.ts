@@ -122,14 +122,14 @@ export const listItemUpdateSchema = z.object({
 });
 
 export const listItemClaimSchema = z.object({
-    quantity: z.number(),
+    quantity: z.number().int().min(1),
     claimedById: z.string().nullish(),
     publicClaimedById: z.string().nullish()
 });
 
 export const listItemClaimUpdateSchema = z.object({
     purchased: z.boolean().nullish(),
-    quantity: z.number().optional()
+    quantity: z.number().int().min(0).optional()
 });
 
 export const getItemCreateSchema = async () => {

@@ -31,6 +31,17 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
         error(422, JSON.stringify(z.flattenError(updateData.error).fieldErrors));
     }
 
+    const { quantity } = updateData.data;
+    if (quantity && claim.item.quantity !== null) {
+        const claimedByOthers = claim.item.claims
+            .filter(({ id }) => id !== claim.id)
+            .reduce((a, { quantity }) => a + quantity, 0);
+        const availableQuantity = claim.item.quantity - claimedByOthers;
+        if (quantity > availableQuantity) {
+            error(422, $t("errors.could-not-claim-quantity-items", { values: { quantity, availableQuantity } }));
+        }
+    }
+
     try {
         if (updateData.data?.quantity === 0) {
             return deleteClaim(claim);
@@ -68,7 +79,9 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 };
 
 interface ItemClaim extends Pick<ItemClaimModel, "id" | "claimedById" | "publicClaimedById"> {
-    item: Pick<ItemModel, "id" | "userId">;
+    item: Pick<ItemModel, "id" | "userId" | "quantity"> & {
+        claims: Pick<ItemClaimModel, "id" | "quantity">[];
+    };
 }
 
 async function findClaim(claimId: string, user: LocalUser): Promise<ItemClaim> {
@@ -82,7 +95,14 @@ async function findClaim(claimId: string, user: LocalUser): Promise<ItemClaim> {
             item: {
                 select: {
                     id: true,
-                    userId: true
+                    userId: true,
+                    quantity: true,
+                    claims: {
+                        select: {
+                            id: true,
+                            quantity: true
+                        }
+                    }
                 }
             }
         },
