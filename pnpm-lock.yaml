@@ -316,7 +316,7 @@ importers:
         specifier: ^9.6.1
         version: 9.6.1
       '@types/node':
-        specifier: ^24.19.4
+        specifier: ^24.19.5
         version: 24.19.5
       '@types/nodemailer':
         specifier: ^8.0.0
