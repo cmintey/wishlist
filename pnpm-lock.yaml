@@ -243,8 +243,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)
       metascraper-image:
-        specifier: ^5.49.1
-        version: 5.61.1(@noble/hashes@2.5.1)(debug@4.4.3)
+        specifier: ^6.0.0
+        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3))
       metascraper-title:
         specifier: ^5.49.1
         version: 5.61.1(@noble/hashes@2.5.1)(debug@4.4.3)
@@ -4143,9 +4143,11 @@ packages:
     resolution: {integrity: sha512-CThOX0kz6LEjFsspzVTayB1dDoGmQnx7Gn5MI6FCbj+KZ0+uK9rubXS6rgQYCRqp6RWdLqEUcuWQqVQYO/5FAw==}
     engines: {node: '>=0.12'}
 
-  metascraper-image@5.61.1:
-    resolution: {integrity: sha512-kSuITmhIJwWN68KR3LYjRUNrFacfSQkBm1lWKSNg18Y6lMU8w0pf+CFqm4I7ZskgbOO7U2VYhtm+Q6fpaKhyRQ==}
+  metascraper-image@6.0.11:
+    resolution: {integrity: sha512-gIn9+upr8OrvUf5H549ZuQhvFsjMdu4p9FYyL3/Fd8H8eaRtpXdXDsax/mLzl1Dd1lGOd//ZYI+KfiDCukxO8Q==}
     engines: {node: '>= 22'}
+    peerDependencies:
+      metascraper: '>= 6'
 
   metascraper-title@5.61.1:
     resolution: {integrity: sha512-2cZBitG7hkM0QzIvf125yoZi6YCBti2StBzjCtBazqu7sD/DFn4V4p/zr439lBlUkGpkRJ2wRqFp+XmeY+DBFg==}
@@ -9330,9 +9332,10 @@ snapshots:
       next-tick: 1.1.0
       timers-ext: 0.1.8
 
-  metascraper-image@5.61.1(@noble/hashes@2.5.1)(debug@4.4.3):
+  metascraper-image@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)):
     dependencies:
-      '@metascraper/helpers': 5.61.1(@noble/hashes@2.5.1)(debug@4.4.3)
+      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)
+      metascraper: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3)
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
