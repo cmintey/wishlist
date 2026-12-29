@@ -4,6 +4,9 @@
     "minimumReleaseAge": "5 days",
     "schedule": "before 9am on sunday",
     "ignorePaths": ["**/docker-compose.yaml"],
+    "lockFileMaintenance": {
+        "enabled": true
+    },
     "packageRules": [
         {
             "matchManagers": ["github-actions"],
