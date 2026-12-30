@@ -129,5 +129,5 @@
 <Toaster yShift={toasterYShift} />
 
 <svelte:head>
-    {@html webManifestLink }
+    {@html webManifestLink}
 </svelte:head>
