@@ -22,31 +22,8 @@
     let warningHidden = $state(false);
     let saving = $state(false);
 
-    const clearFields = () => {
-        const fieldIds = [
-            "url",
-            "name",
-            "price",
-            "formatted-price",
-            "quantity",
-            "image",
-            "imageUrl",
-            "note",
-            "unlimited"
-        ];
-        fieldIds.forEach((id) => {
-            const field = document.getElementById(id) as HTMLInputElement;
-            if (field) {
-                if (id === "quantity") {
-                    field.value = "1";
-                } else if (id === "unlimited") {
-                    field.checked = false;
-                } else {
-                    field.value = "";
-                }
-            }
-        });
-    };
+    // Raised after "Create and add another" so that the form is mounted again for the next item
+    let itemsCreated = $state(0);
 </script>
 
 {#if data.suggestion && data.suggestionMethod === "approval" && !warningHidden}
@@ -75,7 +52,7 @@
                 toaster.info({ description: $t("wishes.item-created") });
 
                 if (submitter?.id === "submit-stay") {
-                    clearFields();
+                    itemsCreated++;
                     window.scrollTo({ top: 0 });
                     return;
                 }
@@ -85,15 +62,18 @@
         };
     }}
 >
-    <ItemForm
-        buttonText={$t("wishes.add-item")}
-        currentList={data.list.id}
-        defaultCurrency={data.defaultCurrency}
-        item={itemData}
-        lists={data.lists}
-        {saving}
-        userId={data.user.id}
-    />
+    {#key itemsCreated}
+        <ItemForm
+            buttonText={$t("wishes.add-item")}
+            currentList={data.list.id}
+            defaultCurrency={data.defaultCurrency}
+            item={itemData}
+            lists={data.lists}
+            {saving}
+            useProductUrlParam={itemsCreated === 0}
+            userId={data.user.id}
+        />
+    {/key}
 </form>
 
 <svelte:head>

@@ -87,8 +87,21 @@ export class ItemForm {
         return this;
     }
 
-    async uploadImage() {
-        // todo
+    async uploadImage(name: string) {
+        const chooser = this.page.waitForEvent("filechooser");
+        await this.uploadImageButton.click();
+        await chooser.then((c) =>
+            c.setFiles({
+                name,
+                mimeType: "image/png",
+                // 1x1 pixel
+                buffer: Buffer.from(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "base64"
+                )
+            })
+        );
+        await expect(this.page.getByText(name)).toBeVisible();
         return this;
     }
 
@@ -129,6 +142,20 @@ export class ItemForm {
         for (const list of lists) {
             await expect(this.listSelectorField.getByLabel(list)).toBeChecked();
         }
+        return this;
+    }
+
+    async assertEmpty() {
+        await expect(this.urlField).toHaveValue("");
+        await expect(this.nameField).toHaveValue("");
+        await expect(this.priceField).toHaveValue("");
+        await expect(this.quantityField).toBeEnabled();
+        await expect(this.quantityField).toHaveValue("1");
+        await expect(this.noLimitCheckbox).not.toBeChecked();
+        await expect(this.page.getByText("No file selected")).toBeVisible();
+        await expect(this.imageUrlField).toHaveValue("");
+        await expect(this.mostWantedCheckbox).not.toBeChecked();
+        await expect(this.notesField).toHaveValue("");
         return this;
     }
 }
