@@ -100,7 +100,7 @@ export const POST: RequestHandler = async (event) => {
     const isOidcOnlyFirstUser =
         !config.oidc.adminGroup && config.security.disablePasswordLogin && (await client.user.count()) === 0;
     const role = isAdmin || isOidcOnlyFirstUser ? Role.ADMIN : Role.USER;
-    const newUser = await createUser(userData, role, "");
+    const newUser = await createUser(userData, role, null);
 
     await authenticate(event, newUser.id);
 

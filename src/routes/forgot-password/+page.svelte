@@ -14,15 +14,15 @@
     <div class="flex flex-col items-center space-y-4">
         <h1 class="h1">{$t("auth.reset-password")}</h1>
         {#if form?.success}
-            <div class="flex w-80 flex-col items-center space-y-1 text-center md:w-full">
+            <div class="flex max-w-80 flex-col items-center space-y-1 text-center md:w-full">
                 <iconify-icon icon="ion:checkmark-circle-outline" width="100"></iconify-icon>
                 <span class="text-xl font-bold">{$t("general.success")}</span>
                 <p>{$t("auth.check-your-email")}</p>
             </div>
         {:else}
-            <p class="w-80 text-center">{$t("auth.enter-email")}</p>
+            <p class="max-w-80">{$t("auth.enter-email")}</p>
             <form
-                class="w-80"
+                class="max-w-80"
                 method="POST"
                 use:enhance={() => {
                     loading = true;
@@ -32,14 +32,15 @@
                     };
                 }}
             >
-                <div class="bg-surface-100-900 rounded-container flex flex-col space-y-4 p-4 inset-ring">
-                    <label class="w-full" for="email">
+                <div
+                    class="bg-surface-100-900 border-surface-200-800 rounded-container flex flex-col space-y-4 border p-4"
+                >
+                    <label class="label w-full" for="email">
                         <span>{$t("auth.email")}</span>
                         <input
                             id="email"
                             name="email"
-                            class="input"
-                            class:input-invalid={form?.errors?.email}
+                            class={["input", form?.errors?.email && "input-invalid"]}
                             required
                             type="email"
                         />

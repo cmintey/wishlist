@@ -1,3 +1,4 @@
+import { exit } from "process";
 import { prisma } from "../client";
 import { randomUUID } from "crypto";
 
@@ -12,7 +13,7 @@ const isPatchApplied =
     })) !== null;
 
 if (isPatchApplied) {
-    console.log("Skipping already applied patch: '%s'", PATCH_ID);
+    exit(0);
 } else {
     const listItemsToUpdate = await prisma.listItem
         .findMany({

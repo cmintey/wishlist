@@ -1,3 +1,4 @@
+import { exit } from "process";
 import { prisma } from "../client";
 
 const PATCH_ID = "item-price";
@@ -10,7 +11,7 @@ const isPatchApplied =
     })) !== null;
 
 if (isPatchApplied) {
-    console.log("Skipping already applied patch: '%s'", PATCH_ID);
+    exit(0);
 } else {
     const symbolToCurrencyMap: Record<string, string> = {
         $: "USD",

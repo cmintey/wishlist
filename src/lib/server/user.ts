@@ -9,7 +9,7 @@ interface UserMinimal extends Pick<User, "username" | "email" | "name"> {
     oauthId?: string | null;
 }
 
-export const createUser = async (user: UserMinimal, role: Role, password: string, signupTokenId?: string) => {
+export const createUser = async (user: UserMinimal, role: Role, password: string | null, signupTokenId?: string) => {
     const config = await getConfig();
     const userCount = await client.user.count();
 
@@ -34,7 +34,7 @@ export const createUser = async (user: UserMinimal, role: Role, password: string
             })
         )?.id;
     }
-    const hashedPassword = await hashPassword(password);
+    const hashedPassword = password !== null ? await hashPassword(password) : null;
 
     const newUser = await client.user.create({
         select: {

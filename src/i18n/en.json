@@ -258,6 +258,7 @@
         "no-claim-on-behalf-of": "Cannot claim an item on behalf of another user",
         "no-email-provided": "No email provided",
         "no-group-friendly-msg": "If you're seeing this page, it's because you aren't in a group yet! Either request a group to join, or create your own.",
+        "no-password-set": "No current password set. You must go through the forgot password flow.",
         "not-authorized": "Not Authorized",
         "oidc-error": "Failed to authenticate with OAuth",
         "one-or-more-items-missing-an-id": "One or more items missing an id",
