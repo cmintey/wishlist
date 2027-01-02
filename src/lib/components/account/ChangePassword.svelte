@@ -31,7 +31,7 @@
 >
     <div class="flex w-full flex-col items-start space-y-4 md:w-11/12 md:max-w-96">
         <h3 class="h3">{$t("admin.credentials")}</h3>
-        <div class="flex w-full space-y-1">
+        <div class="flex w-full flex-col space-y-1">
             <PasswordInput
                 id="oldpassword"
                 name="oldPassword"

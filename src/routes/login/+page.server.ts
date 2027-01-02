@@ -45,13 +45,13 @@ export const load: PageServerLoad = async ({ locals, request, cookies, url, fetc
             if (!user) {
                 if (!env.HEADER_EMAIL || !env.HEADER_NAME) {
                     logger.error("Missing required environment variables for header authentication");
-                    return fail(400, { username: username, password: "", incorrect: true });
+                    return invalidCredentials(username);
                 }
                 const name = request.headers.get(env.HEADER_NAME);
                 const email = request.headers.get(env.HEADER_EMAIL);
                 if (!name || !email) {
                     logger.error("Missing required headers for header authentication");
-                    return fail(400, { username: username, password: "", incorrect: true });
+                    return invalidCredentials(username);
                 }
                 const userCount = await client.user.count();
                 user = await createUser(
@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({ locals, request, cookies, url, fetc
                         name: name
                     },
                     userCount > 0 ? Role.USER : Role.ADMIN,
-                    ""
+                    null
                 );
 
                 if (config.defaultGroup) {
@@ -117,13 +117,13 @@ export const actions: Actions = {
                 }
             });
 
-            if (!maybeUser) {
-                return fail(400, { username: loginData.data.username, password: "", incorrect: true });
+            if (!maybeUser || maybeUser.hashedPassword === null) {
+                return invalidCredentials(loginData.data.username);
             }
 
             const isValid = await verifyPasswordHash(maybeUser.hashedPassword, loginData.data.password);
             if (!isValid) {
-                return fail(400, { username: loginData.data.username, password: "", incorrect: true });
+                return invalidCredentials(loginData.data.username);
             }
 
             const sessionToken = generateSessionToken();
@@ -131,8 +131,7 @@ export const actions: Actions = {
             setSessionTokenCookie(cookies, sessionToken, session.expiresAt);
             cookies.delete("direct", { path: "/" });
         } catch {
-            // invalid credentials
-            return fail(400, { username: loginData.data.username, password: "", incorrect: true });
+            return invalidCredentials(loginData.data.username);
         }
     }
 };
@@ -144,4 +143,8 @@ function canRedirect(url: URL, cookies: Cookies) {
         !url.searchParams.has("error") &&
         !cookies.get("direct")
     );
+}
+
+function invalidCredentials(username: string) {
+    return fail(400, { username, password: "", incorrect: true });
 }

@@ -21,7 +21,7 @@ model User {
     role                Role                  @relation(fields: [roleId], references: [id])
     roleId              Int                   @default(1)
     UserGroupMembership UserGroupMembership[]
-    hashedPassword      String
+    hashedPassword      String?
     oauthId             String?
     lists               List[]
     preferredLanguage   String?

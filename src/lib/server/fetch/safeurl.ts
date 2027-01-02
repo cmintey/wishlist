@@ -1,6 +1,6 @@
 import { lookup } from "dns/promises";
 import { logger as baseLogger } from "../logger";
-import ipaddr, { IPv4, IPv6 } from "ipaddr.js";
+import ipaddr, { type IPv4, type IPv6 } from "ipaddr.js";
 import { env } from "$env/dynamic/private";
 
 const logger = baseLogger.child({}, { msgPrefix: "[SAFEURL] " });

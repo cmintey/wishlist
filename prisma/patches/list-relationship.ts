@@ -1,3 +1,4 @@
+import { exit } from "process";
 import { prisma } from "../client";
 import { init, isCuid } from "@paralleldrive/cuid2";
 
@@ -14,7 +15,7 @@ const isPatchApplied =
     })) !== null;
 
 if (isPatchApplied) {
-    console.log("Skipping already applied patch: '%s'", PATCH_ID);
+    exit(0);
 } else {
     const listsToUpdate = await prisma.list
         .findMany({

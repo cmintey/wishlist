@@ -60,13 +60,21 @@ export const actions: Actions = {
                     id: authUser.id
                 }
             });
+            if (user.hashedPassword === null) {
+                return fail(400, {
+                    error: true,
+                    errors: {
+                        oldPassword: [$t("errors.no-password-set")]
+                    }
+                });
+            }
 
             const validPassword = await verifyPasswordHash(user.hashedPassword, pwdData.data.oldPassword);
             if (!validPassword) {
                 return fail(400, {
                     error: true,
                     errors: {
-                        currentPassword: [$t("errors.incorrect-password")]
+                        oldPassword: [$t("errors.incorrect-password")]
                     }
                 });
             }
@@ -74,7 +82,7 @@ export const actions: Actions = {
             return fail(400, {
                 error: true,
                 errors: {
-                    currentPassword: [$t("errors.incorrect-password")]
+                    oldPassword: [$t("errors.incorrect-password")]
                 }
             });
         }
