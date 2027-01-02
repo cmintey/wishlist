@@ -66,7 +66,7 @@ function hasUsableMetadata(metadata: Metadata & { name?: string | null }) {
     if (metadata.title && isChallenge(metadata.title)) {
         return false;
     }
-    return metadata.name !== null && metadata.name !== undefined;
+    return metadata.name || metadata.title || metadata.price || metadata.image;
 }
 
 function isChallenge(title: string) {
