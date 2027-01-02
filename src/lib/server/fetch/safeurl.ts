@@ -1,6 +1,6 @@
 import { lookup } from "dns/promises";
 import { logger as baseLogger } from "../logger";
-import ipaddr, { IPv4, IPv6 } from "ipaddr.js";
+import ipaddr from "ipaddr.js";
 import { env } from "$env/dynamic/private";
 
 const logger = baseLogger.child({}, { msgPrefix: "[SAFEURL] " });
@@ -78,12 +78,12 @@ export async function getSafeUrl(url: string | URL | null): Promise<ResolvedURL 
     return null;
 }
 
-function parseAllowableIps(): RangeList<IPv4 | IPv6> {
+function parseAllowableIps(): RangeList<ipaddr.IPv4 | ipaddr.IPv6> {
     const allowedIpStrings = env.ALLOWED_IPS?.split(",") || [];
     const allowedIps = allowedIpStrings
         .map((ip) => {
             if (ipaddr.isValid(ip)) {
-                return [ipaddr.parse(ip), 32] as [IPv4 | IPv6, number];
+                return [ipaddr.parse(ip), 32] as [ipaddr.IPv4 | ipaddr.IPv6, number];
             } else if (ipaddr.isValidCIDR(ip)) {
                 return ipaddr.parseCIDR(ip);
             } else {
